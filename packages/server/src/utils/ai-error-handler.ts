@@ -124,20 +124,42 @@ export class AIValidationError extends AIError {
 /**
  * 带超时的 Promise 包装器
  *
+ * 成功或失败后都会清掉定时器，避免在 Workers 上拖长 isolate 生命周期。
+ * 可选 abort 用于在超时后取消底层请求；超时后到达的结果会被忽略。
+ *
  * @param promise - 要执行的 Promise
  * @param timeoutMs - 超时时间（毫秒），默认 60 秒
- * @returns 带超时控制的 Promise
+ * @param options.abort - 超时时 abort，便于取消 llm.invoke
  */
-export function withTimeout<T>(
+export async function withTimeout<T>(
   promise: Promise<T>,
-  timeoutMs: number = 60000
+  timeoutMs: number = 60000,
+  options?: { abort?: AbortController },
 ): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => reject(new AITimeoutError()), timeoutMs);
-    }),
-  ]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      timer = setTimeout(() => {
+        options?.abort?.abort();
+        reject(new AITimeoutError());
+      }, timeoutMs);
+
+      promise.then(
+        (value) => resolve(value),
+        (error) => {
+          if (options?.abort?.signal.aborted) {
+            reject(new AITimeoutError());
+            return;
+          }
+          reject(error);
+        },
+      );
+    });
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
 }
 
 /**
@@ -152,6 +174,13 @@ export function classifyAIError(error: unknown): AIError {
   // 如果已经是 AIError，直接返回
   if (error instanceof AIError) {
     return error;
+  }
+
+  if (
+    error instanceof Error &&
+    (error.name === "AbortError" || error.message.toLowerCase().includes("aborted"))
+  ) {
+    return new AITimeoutError();
   }
 
   // OpenAI SDK 错误

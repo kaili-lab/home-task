@@ -11,6 +11,7 @@ export function AIView() {
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [streamingMessageId, setStreamingMessageId] = useState<number | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -63,6 +64,7 @@ export function AIView() {
     };
 
     setIsLoading(true);
+    setStatusMessage("正在处理…");
     setStreamingMessageId(aiMessageId);
     setMessages((prev) => [...prev, aiPlaceholder]);
 
@@ -76,6 +78,7 @@ export function AIView() {
           );
         },
         onDone: ({ response }) => {
+          setStatusMessage(null);
           setMessages((prev) =>
             prev.map((m) =>
               m.id === aiMessageId
@@ -92,16 +95,14 @@ export function AIView() {
       });
     } catch (error) {
       setMessages((prev) => prev.filter((m) => m.id !== aiMessageId));
-      showToastError("AI 回复失败，请重试");
+      setStatusMessage(null);
+      showToastError(error instanceof Error ? error.message : "AI 回复失败，请重试");
       console.error("Chat error:", error);
     } finally {
       setIsLoading(false);
       setStreamingMessageId(null);
+      setStatusMessage(null);
     }
-  };
-
-  const handleVoiceInput = () => {
-    // TODO: 实现语音输入
   };
 
   const timeSegmentDescriptions = [
@@ -114,13 +115,17 @@ export function AIView() {
     { label: "晚上", range: "18:00-23:59" },
   ];
 
-  const showTypingIndicator = isLoading && streamingMessageId === null;
+  const streamingMessage = messages.find((m) => m.id === streamingMessageId);
+  const hasStreamingContent = Boolean(
+    streamingMessage && (streamingMessage.content || streamingMessage.payload),
+  );
+  const showTypingIndicator = isLoading && !hasStreamingContent;
 
   return (
     <section className="p-6">
       <div className="mb-6">
         <h2 className="text-2xl font-bold text-gray-800">AI助手 🤖</h2>
-        <p className="text-gray-500 text-sm mt-1">通过语音或文字快速创建任务</p>
+        <p className="text-gray-500 text-sm mt-1">用自然语言描述任务，AI 会帮你整理到待办列表</p>
       </div>
       <div className="max-w-2xl mx-auto mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
         <div className="font-medium mb-2">时间段说明</div>
@@ -136,9 +141,12 @@ export function AIView() {
 
       <Card className="max-w-2xl mx-auto overflow-hidden">
         <div className="h-96 overflow-y-auto p-4 space-y-4 bg-gray-50">
-          {messages.map((message) => (
-            <ChatMessage key={message.id} message={message} />
-          ))}
+          {messages.map((message) => {
+            const isEmptyPlaceholder =
+              message.id === streamingMessageId && !message.content && !message.payload;
+            if (isEmptyPlaceholder) return null;
+            return <ChatMessage key={message.id} message={message} />;
+          })}
 
           {showTypingIndicator && (
             <div className="flex gap-3">
@@ -146,6 +154,7 @@ export function AIView() {
                 🤖
               </div>
               <div className="bg-white rounded-2xl rounded-tl-none p-4 max-w-md">
+                {statusMessage && <p className="text-xs text-gray-500 mb-2">{statusMessage}</p>}
                 <div className="flex gap-1">
                   <span
                     className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
@@ -168,7 +177,7 @@ export function AIView() {
         </div>
 
         <div className="border-t border-gray-200 bg-white">
-          <ChatInput onSend={handleSend} onVoice={handleVoiceInput} isLoading={isLoading} />
+          <ChatInput onSend={handleSend} isLoading={isLoading} />
         </div>
       </Card>
     </section>

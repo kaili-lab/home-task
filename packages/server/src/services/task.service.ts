@@ -123,10 +123,24 @@ export class TaskService {
     return (task.timeSegment as TimeSegment | null) || "all_day";
   }
 
+  private normalizeTitle(title: string | undefined): string {
+    const normalized = typeof title === "string" ? title.trim() : "";
+    if (!normalized) {
+      throw new Error("Task title must not be empty.");
+    }
+    if (normalized.length > 200) {
+      throw new Error("Task title must be at most 200 characters.");
+    }
+    return normalized;
+  }
+
   /**
    * 创建任务
    */
   async createTask(userId: number, data: CreateTaskInput): Promise<TaskInfo> {
+    const title = this.normalizeTitle(data.title);
+    data = { ...data, title };
+
     // 验证groupId存在且用户有权限（如果是群组任务）
     if (data.groupId !== null && data.groupId !== undefined) {
       const membership = await this.db.query.groupUsers.findFirst({
@@ -816,7 +830,7 @@ export class TaskService {
 
     const updateData: Partial<typeof tasks.$inferInsert> = {};
     if (data.title !== undefined) {
-      updateData.title = data.title;
+      updateData.title = this.normalizeTitle(data.title);
     }
     if (data.description !== undefined) {
       updateData.description = data.description || null;

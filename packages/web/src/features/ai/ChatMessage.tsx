@@ -10,6 +10,12 @@ interface ChatMessageProps {
 export function ChatMessage({ message }: ChatMessageProps) {
   const { currentUser } = useCurrentUser();
   const isUser = message.role === "user";
+  const formatTaskStatus = (status?: string | null) => {
+    if (status === "completed") return "已完成";
+    if (status === "cancelled") return "已取消";
+    return "待处理";
+  };
+
   const formatTimeSegment = (segment?: string | null) => {
     if (segment === "early_morning") return "凌晨";
     if (segment === "morning") return "早上";
@@ -69,6 +75,8 @@ export function ChatMessage({ message }: ChatMessageProps) {
                     <p>⏰ {formatTimeSegment(message.payload.task.timeSegment)}</p>
                   )}
                   <p>🏷️ 优先级: {message.payload.task.priority}</p>
+                  <p>📌 {message.payload.task.groupName ? `群组：${message.payload.task.groupName}` : "个人任务"}</p>
+                  <p>状态：{formatTaskStatus(message.payload.task.status)}</p>
                 </div>
               </div>
             </div>

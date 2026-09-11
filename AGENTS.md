@@ -22,3 +22,9 @@ always response in Chinese
 - 测试执行：必须通过 pnpm 脚本（与 CLAUDE.md 一致），不直接跑 vitest。
 - 平台约束：仅使用 Windows/PowerShell 语法，不使用 bash 语法。
 - 修改范围：不改 node_modules/生成物；涉及网络下载、外部路径或非白名单命令先确认。
+
+## Codex 网络命令
+
+- Codex 默认命令沙箱与本机网络隔离，不能假设能访问 macOS 上 Clash 的 `127.0.0.1` 代理端口。
+- 执行需要访问外网的命令（例如 `pnpm install`、依赖下载、`curl`、`git fetch`）时，使用 Codex 的受限网络权限执行；不要把本机 Clash 地址写入项目配置。
+- 纯本地检查继续使用默认沙箱；上传、发布、推送或调用生产服务仍按具体操作单独确认范围。

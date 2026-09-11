@@ -5,13 +5,13 @@ const features = [
     emoji: "💬",
     title: "用自然语言描述",
     description:
-      "\"买菜 明天下午\" — 自动创建带截止日期、时间段和优先级的结构化任务，无需填写任何表单。",
+      "「明天上午给客户发报价单」— 自动整理成带日期和时间段的待办，无需填表。",
   },
   {
     emoji: "🤖",
-    title: "多 Agent 协作",
+    title: "创建、查询、完成",
     description:
-      "Supervisor 智能路由到任务、日历、天气、提醒四个专属 Agent。一句话触发多步操作，自动协调完成。",
+      "AI 负责用中文创建、查看和完成任务；修改和删除在任务列表里确认，避免误操作。",
   },
   {
     emoji: "👨‍👩‍👧‍👦",
@@ -30,7 +30,7 @@ export function FeatureCards() {
             核心功能
           </h2>
           <p className="text-muted-foreground text-base md:text-lg">
-            不只是任务清单，而是一个理解你意图的 AI 任务管理系统
+            用自然语言记下待办，再和群组成员一起跟进
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

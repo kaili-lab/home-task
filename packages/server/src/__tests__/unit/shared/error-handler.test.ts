@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { handleServiceError, ErrorCode, type ErrorResponse } from "../../../utils/error-handler";
+import { AITimeoutError } from "../../../utils/ai-error-handler";
 
 type MockResult = { data: ErrorResponse; status: number };
 
@@ -76,5 +77,17 @@ describe("error-handler", () => {
 
     expect(result.status).toBe(401);
     expect(result.data.code).toBe(ErrorCode.UNAUTHORIZED);
+  });
+
+  it("AI 超时应返回友好 503", () => {
+    const c = createMockContext("production");
+    const result = callHandler(c, new AITimeoutError());
+
+    expect(result.status).toBe(503);
+    expect(result.data).toMatchObject({
+      success: false,
+      code: ErrorCode.INTERNAL_ERROR,
+    });
+    expect(result.data.error).toContain("响应超时");
   });
 });

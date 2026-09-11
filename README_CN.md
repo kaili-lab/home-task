@@ -8,7 +8,7 @@
 ![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=flat&logo=openai&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-F38020?style=flat&logo=cloudflare&logoColor=white)
 
-> 以群组为核心的任务管理器——用自然语言描述需要做的事，多 Agent AI 系统自动处理，实体墨水屏 24 小时展示待办任务，无需打开手机。
+> 以群组为核心的任务管理器——用自然语言创建、查询和完成任务，并与群组成员协作管理待办事项。
 
 [English](./README.md)
 - Cloudflare 全自动部署文档：[`DEPLOY_CLOUDFLARE.md`](./DEPLOY_CLOUDFLARE.md)
@@ -22,11 +22,11 @@
 
 ## ✨ 亮点
 
-**LangGraph 多 Agent 编排** — Supervisor 将请求分发给四个专责 Agent：任务、日历、天气、通知。一句话"周六早上去机场接人"，可以同时触发创建任务、查询天气、安排提醒三个 Agent 协同完成。
+**自然语言创建任务** — 用中文描述待办，AI 负责创建、查询和完成。编辑与删除在任务列表中操作。
 
 **群组优先的任务协作** — 任务以群组为单位组织，不只是个人 todo。公开任务实时同步给所有成员，用 4 位邀请码加入群组，无需账号关联。
 
-**实体墨水屏展示** *(计划中)* — ESP32 每 2 分钟轮询 API，将群组待办任务渲染到 7.5 寸墨水屏上。不需要 App，不需要通知，任务始终可见。
+**清晰的能力边界** — 当前演示聚焦文字任务处理和群组协作；语音、移动端、墨水屏和推送不在端到端流程中。
 
 ---
 
@@ -39,9 +39,8 @@
 | 后端 | Hono.js（Node.js）|
 | 数据库 | Neon（Serverless PostgreSQL）、Drizzle ORM |
 | 认证 | Better Auth —— 邮箱密码 + Google OAuth |
-| AI | OpenAI GPT-4o / DeepSeek（经由 AIHubMix）、Whisper STT |
-| AI 编排 | LangGraph —— Supervisor + 多 Agent |
-| 硬件 | ESP32、GxEPD2 墨水屏驱动 |
+| AI | OpenAI GPT-4o / DeepSeek（经由 AIHubMix） |
+| AI 编排 | 工具调用 Agent；可选 LangGraph 多 Agent |
 
 ---
 
@@ -59,21 +58,9 @@
 - 群组内任务分配
 
 ### AI 助手
-- 自然语言输入，直接用中文描述
-- 基于 LangGraph 的多 Agent 系统：
-
-  | Agent | 职责 |
-  |-------|------|
-  | **Supervisor** | 理解意图，分发给对应 Agent |
-  | **Task Agent** | 创建、查询、修改、完成、删除 |
-  | **Calendar Agent** | 查看日程、查找空闲时间段 |
-  | **Weather Agent** | 户外/出行任务的天气上下文 |
-  | **Notification Agent** | 根据任务时间和天气安排提醒 |
-
-### 墨水屏展示 *(计划中)*
-- ESP32 每 2 分钟轮询 `/api/devices/{id}/tasks`
-- 渲染到 7.5 寸墨水屏（800×480，GxEPD2 驱动）
-- 两次刷新之间 Deep Sleep 省电
+- 自然语言输入，用中文创建、查询和完成任务
+- 编辑和删除在任务列表中操作
+- 可选 LangGraph 多 Agent（`ENABLE_MULTI_AGENT=true`）会接入日历 / 天气 / 提醒工具，不在默认演示范围内
 
 ---
 
@@ -82,18 +69,15 @@
 ```
 ┌──────────────────────────────────────────────────┐
 │                    客户端                         │
-│  React Web（Vite）        移动端（计划中）          │
+│  React Web（Vite）                              │
 └──────────────────┬───────────────────────────────┘
                    │ HTTP
 ┌──────────────────▼───────────────────────────────┐
 │             Hono.js API（Node.js）                │
 │                                                   │
 │  ┌───────────────────────────────────────────┐    │
-│  │            多 Agent 系统                  │    │
-│  │  Supervisor ──► Task Agent（任务）         │    │
-│  │             ──► Calendar Agent（日历）     │    │
-│  │             ──► Weather Agent（天气）      │    │
-│  │             ──► Notification Agent（提醒） │    │
+│  │  AI 对话（创建 / 查询 / 完成）              │    │
+│  │  可选 LangGraph Supervisor + 专责 Agent    │    │
 │  └───────────────────────────────────────────┘    │
 └──────────────────┬───────────────────────────────┘
                    │
@@ -101,11 +85,6 @@
          │  Neon PostgreSQL   │
          └────────────────────┘
 
-┌──────────────────────────────────────────────────┐
-│                硬件层（计划中）                    │
-│  ESP32 ──► HTTP GET /api/devices/{id}/tasks       │
-│        ──► 7.5 寸墨水屏（GxEPD2）                │
-└──────────────────────────────────────────────────┘
 ```
 
 ---
@@ -133,8 +112,8 @@ AIHUBMIX_API_KEY=...
 AIHUBMIX_BASE_URL=https://aihubmix.com/v1
 AIHUBMIX_MODEL_NAME=deepseek-v3.2   # 可选，默认值
 
-# AI 路由开关（严格等于 true 才启用多 Agent）
-ENABLE_MULTI_AGENT=true
+# 可选。仅当严格等于 true 时启用 LangGraph 多 Agent。
+ENABLE_MULTI_AGENT=false
 
 ```
 
@@ -165,13 +144,9 @@ pnpm -C packages/server test
 
 ---
 
-## Roadmap
+## 当前边界
 
-- [ ] 语音输入 —— Whisper STT（服务端管道已完成，前端 UI 待接入）
-- [ ] 移动端 —— Expo / React Native
-- [ ] ESP32 墨水屏集成
-- [ ] 推送 / 短信通知
-- [ ] 生产环境部署
+当前演示聚焦文字创建、查询和完成任务，以及群组协作。编辑和删除任务请在任务列表中操作；语音输入、移动端、墨水屏和推送尚未接入完整用户流程。
 
 ---
 

@@ -12,6 +12,7 @@ import type { PromptBuilder } from "./prompt-builder";
 import type { HallucinationGuard } from "./hallucination-guard";
 import type { ToolExecutor } from "./tool-executor";
 import type { AIServiceResult, TaskIntent, ToolResult } from "./types";
+import { withRetry, withTimeout } from "../../utils/ai-error-handler";
 
 export class AgentLoop {
   constructor(
@@ -223,10 +224,22 @@ export class AgentLoop {
         toolChoice: toolChoice || "auto",
         messageCount: messages.length,
       });
-      const response = await llm.invoke(messages, {
-        tools: TOOL_DEFINITIONS,
-        tool_choice: toolChoice,
-      });
+      // 每次 LLM 调用单独 60s 超时；可重试错误（含超时）再试 1 次。
+      const response = await withRetry(
+        () => {
+          const abort = new AbortController();
+          return withTimeout(
+            llm.invoke(messages, {
+              tools: TOOL_DEFINITIONS,
+              tool_choice: toolChoice,
+              signal: abort.signal,
+            }),
+            60000,
+            { abort },
+          );
+        },
+        { maxRetries: 1, initialDelayMs: 1000 },
+      );
       messages.push(response);
 
       const toolCalls = response.tool_calls || [];

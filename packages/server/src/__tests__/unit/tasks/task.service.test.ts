@@ -58,7 +58,37 @@ describe("TaskService - create task & validation", () => {
     vi.restoreAllMocks();
   });
 
-  it("group task: creator not in group", async () => {
+    // 空标题应在访问数据库前被拒绝，避免把校验推到插入阶段。
+    it("empty title is rejected", async () => {
+      const db = makeDb();
+      const service = new TaskService(db as any);
+
+      await expect(
+        service.createTask(1, {
+          title: "   ",
+          description: "desc",
+          dueDate: "2099-01-01",
+        }),
+      ).rejects.toThrow(/must not be empty/);
+      expect(db.query.groupUsers.findFirst).not.toHaveBeenCalled();
+      expect(db.insert).not.toHaveBeenCalled();
+    });
+
+    it("title longer than 200 is rejected", async () => {
+      const db = makeDb();
+      const service = new TaskService(db as any);
+
+      await expect(
+        service.createTask(1, {
+          title: "a".repeat(201),
+          description: "desc",
+          dueDate: "2099-01-01",
+        }),
+      ).rejects.toThrow(/at most 200/);
+      expect(db.insert).not.toHaveBeenCalled();
+    });
+
+    it("group task: creator not in group", async () => {
     const db = makeDb();
     db.query.groupUsers.findFirst.mockResolvedValue(undefined);
     const service = new TaskService(db as any);

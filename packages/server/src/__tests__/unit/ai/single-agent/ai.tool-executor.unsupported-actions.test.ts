@@ -37,4 +37,38 @@ describe("ToolExecutor unsupported actions", () => {
       });
     },
   );
+
+  it("空标题应返回可读错误且不创建任务", async () => {
+    const executor = createExecutor();
+
+    const result = await executor.executeToolCall(
+      1,
+      "create_task",
+      { title: "   " },
+      "帮我记一下",
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: "我还缺少任务标题，请重新说明要做什么。",
+      responseType: "text",
+    });
+  });
+
+  it("超长标题应返回可读错误", async () => {
+    const executor = createExecutor();
+
+    const result = await executor.executeToolCall(
+      1,
+      "create_task",
+      { title: "a".repeat(201) },
+      "帮我记一下",
+    );
+
+    expect(result).toEqual({
+      status: "error",
+      message: "任务标题不能超过 200 个字符，请换一种更简短的说法。",
+      responseType: "text",
+    });
+  });
 });

@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import { ZodError } from "zod";
+import { AIError, AIErrorType, getUserFriendlyMessage } from "./ai-error-handler";
 
 /**
  * 标准错误码
@@ -205,6 +206,30 @@ export function handleServiceError(
         details: formatZodError(error),
       } as ErrorResponse,
       400
+    );
+  }
+
+  if (error instanceof AIError) {
+    const status: 400 | 500 | 503 =
+      error.type === AIErrorType.VALIDATION_ERROR
+        ? 400
+        : error.type === AIErrorType.TIMEOUT ||
+            error.type === AIErrorType.NETWORK ||
+            error.type === AIErrorType.API_ERROR
+          ? 503
+          : 500;
+    const code =
+      error.type === AIErrorType.VALIDATION_ERROR
+        ? ErrorCode.VALIDATION_ERROR
+        : ErrorCode.INTERNAL_ERROR;
+
+    return c.json(
+      {
+        success: false,
+        error: getUserFriendlyMessage(error),
+        code,
+      } as ErrorResponse,
+      status,
     );
   }
 

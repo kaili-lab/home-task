@@ -52,6 +52,13 @@ export class ToolExecutor {
           groupId?: number;
           timeSegment?: TimeSegment;
         };
+        if (typeof title !== "string" || !title.trim()) {
+          return { status: "error", message: "我还缺少任务标题，请重新说明要做什么。", responseType: "text" };
+        }
+        if (title.trim().length > 200) {
+          return { status: "error", message: "任务标题不能超过 200 个字符，请换一种更简短的说法。", responseType: "text" };
+        }
+        const normalizedTitle = title.trim();
         const hasTimeRange = !!startTime && !!endTime;
         const hasExplicitTime =
           this.promptBuilder.hasExplicitTimeRange(userMessage) ||
@@ -139,7 +146,7 @@ export class ToolExecutor {
             : [];
         const semanticConflicts = skipSemanticConflictCheck
           ? []
-          : this.conflictDetector.findSemanticConflicts(tasksForDate, title);
+          : this.conflictDetector.findSemanticConflicts(tasksForDate, normalizedTitle);
         const hasTimeConflicts = timeConflicts.length > 0;
         const hasSemanticConflicts = semanticConflicts.length > 0;
 
@@ -183,7 +190,7 @@ export class ToolExecutor {
         }
 
         const task = await taskService.createTask(userId, {
-          title,
+          title: normalizedTitle,
           description,
           dueDate: effectiveDueDate,
           startTime: hasTimeRange ? startTime : null,

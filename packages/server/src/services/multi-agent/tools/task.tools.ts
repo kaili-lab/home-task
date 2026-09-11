@@ -18,7 +18,7 @@ import {
 } from "../utils/conflict.helpers";
 
 const createTaskSchema = z.object({
-  title: z.string().describe("任务标题，简洁的动作短语"),
+  title: z.string().trim().min(1).max(200).describe("任务标题，简洁的动作短语"),
   description: z.string().optional().describe("任务描述，补充信息"),
   dueDate: z.string().optional().describe("执行日期 YYYY-MM-DD。未提供则默认今天"),
   startTime: z.string().optional().describe("开始时间 HH:MM，需与 endTime 同时提供"),

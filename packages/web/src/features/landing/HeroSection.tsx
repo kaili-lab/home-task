@@ -21,10 +21,10 @@ export function HeroSection() {
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground leading-tight mb-4">
             用自然语言描述任务
             <br />
-            <span className="text-primary">AI 帮你搞定一切</span>
+            <span className="text-primary">AI 帮你记到待办里</span>
           </h1>
           <p className="text-muted-foreground text-base md:text-lg max-w-xl mx-auto lg:mx-0 mb-8">
-            HomeTask 是一个多 Agent AI 驱动的群组任务管理器。一句话同时创建任务、查询天气、设置提醒 — 告别繁琐的表单填写。
+            HomeTask 是面向群组的任务管理器。用一句话创建、查询和完成待办，再和成员在共享列表里协作。
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
             <Button size="lg" onClick={() => navigate("/register")}>
@@ -55,19 +55,15 @@ export function HeroSection() {
               {/* AI 回复 */}
               <div className="flex justify-start">
                 <div className="bg-muted rounded-2xl rounded-bl-sm px-4 py-3 max-w-[85%] text-sm space-y-2">
-                  <p className="text-foreground">好的，我帮你安排好了：</p>
+                  <p className="text-foreground">好的，已经帮你记下来：</p>
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <span>📋</span>
                       <span>已创建任务「接孩子」— 周六上午</span>
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
-                      <span>🌤️</span>
-                      <span>周六晴，24°C，适合出行</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <span>⏰</span>
-                      <span>已设置提醒：周六 8:30</span>
+                      <span>📌</span>
+                      <span>个人任务 · 待处理</span>
                     </div>
                   </div>
                 </div>

@@ -129,6 +129,14 @@ describe("AI 错误处理", () => {
       expect(classified.retryable).toBe(true);
     });
 
+    it("应将 AbortError 分类为超时", () => {
+      const error = new Error("The operation was aborted");
+      error.name = "AbortError";
+      const classified = classifyAIError(error);
+      expect(classified).toBeInstanceOf(AITimeoutError);
+      expect(classified.retryable).toBe(true);
+    });
+
     // 无法分类的错误应标记为未知类型，且不可重试
     it("应分类未知错误", () => {
       const error = new Error("Some random error");
@@ -167,11 +175,26 @@ describe("AI 错误处理", () => {
       }
     });
 
-    // 未指定超时时间时应使用默认值 60000ms
     it("应使用默认超时时间 60000ms", async () => {
       const promise = Promise.resolve("success");
       const result = await withTimeout(promise);
       expect(result).toBe("success");
+    });
+
+    it("成功后应清除超时定时器且不 abort", async () => {
+      const abort = new AbortController();
+      const result = await withTimeout(Promise.resolve("success"), 50, { abort });
+      expect(result).toBe("success");
+      expect(abort.signal.aborted).toBe(false);
+    });
+
+    it("超时时应 abort 并抛出 AITimeoutError", async () => {
+      const abort = new AbortController();
+      const promise = new Promise(() => undefined);
+      await expect(withTimeout(promise, 50, { abort })).rejects.toBeInstanceOf(
+        AITimeoutError,
+      );
+      expect(abort.signal.aborted).toBe(true);
     });
   });
 

@@ -176,4 +176,21 @@ describe("ai.routes 多 Agent 路由开关", () => {
     expect(mockAIChat).toHaveBeenCalledWith(1, "创建任务");
     expect(vi.mocked(MultiAgentService)).not.toHaveBeenCalled();
   });
+
+  it("消息超过 2000 个字符时应在调用 AI 前拒绝", async () => {
+    const app = createApp();
+    const response = await app.fetch(
+      new Request("http://localhost/api/ai/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: "a".repeat(2001) }),
+      }),
+      createEnv(),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ success: false, error: "消息不能超过 2000 个字符" });
+    expect(mockAIChat).not.toHaveBeenCalled();
+    expect(mockMultiChat).not.toHaveBeenCalled();
+  });
 });

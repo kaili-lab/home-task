@@ -33,6 +33,9 @@ aiRoutes.post("/chat", async (c) => {
     if (!message || typeof message !== "string" || !message.trim()) {
       return c.json({ success: false, error: "消息不能为空" }, 400);
     }
+    if (message.length > 2000) {
+      return c.json({ success: false, error: "消息不能超过 2000 个字符" }, 400);
+    }
 
     const tzOffsetHeader = c.req.header("x-timezone-offset");
     const timezoneOffsetMinutes = tzOffsetHeader ? Number.parseInt(tzOffsetHeader, 10) : 0;
