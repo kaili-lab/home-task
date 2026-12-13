@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "design-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');h.createServer((q,s)=>{const n=p.join('design',p.basename(q.url.split('?')[0])||'ht01-home-v2.html');f.readFile(n,(e,b)=>{if(e){s.statusCode=404;return s.end('not found')}s.setHeader('content-type','text/html; charset=utf-8');s.end(b)})}).listen(4173,'127.0.0.1',()=>console.log('design preview on 4173'))"
+      ],
+      "port": 4173
+    }
+  ]
+}

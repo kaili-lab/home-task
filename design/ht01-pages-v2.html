@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-tod="dusk" data-finish="ceramic" data-dock="bottom" data-vp="mobile">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="meta-theme-color" content="#EED4BF" />
+  <title>HomeTask HT-01 Chrono — Sign-in, Household and Members v2 (Desktop and Mobile Preview)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
+
+    /* =========================================================================
+       CIRCADIAN LIGHTING (High-Contrast Calibrated >= 4.5:1)
+       ========================================================================= */
+    :root,
+    [data-tod="morning"] {
+      --room-top: #DCEAF5;
+      --room-bg: linear-gradient(180deg, #DCEAF5 0%, #EEF4F9 50%, #F3F4F2 100%);
+      --ink-main: #121B24;
+      --ink-sub: #3A4B5C;
+      --ink-muted: #5A6B7C;
+      --card-bg: rgba(255, 255, 255, 0.80);
+      --card-border: rgba(18, 27, 36, 0.11);
+      --axis-line: rgba(37, 99, 166, 0.34);
+      --sun-color: #2563A6;
+      --sun-glow: rgba(37, 99, 166, 0.25);
+      --oled-accent: #5EEAD4;
+      --settle-bg: rgba(37, 99, 166, 0.16);
+    }
+
+    [data-tod="noon"] {
+      --room-top: #F5F0E4;
+      --room-bg: linear-gradient(180deg, #F5F0E4 0%, #FAF8F2 55%, #F2EEE4 100%);
+      --ink-main: #1A1713;
+      --ink-sub: #474036;
+      --ink-muted: #696054;
+      --card-bg: rgba(255, 253, 248, 0.86);
+      --card-border: rgba(26, 23, 19, 0.11);
+      --axis-line: rgba(168, 114, 38, 0.36);
+      --sun-color: #C47A12;
+      --sun-glow: rgba(196, 122, 18, 0.25);
+      --oled-accent: #6EE7B7;
+      --settle-bg: rgba(196, 122, 18, 0.16);
+    }
+
+    [data-tod="dusk"] {
+      --room-top: #EED4BF;
+      --room-bg: linear-gradient(180deg, #EED4BF 0%, #F7E8DB 50%, #F3EBE2 100%);
+      --ink-main: #21150F;
+      --ink-sub: #543C2F;
+      --ink-muted: #705344;
+      --card-bg: rgba(255, 251, 247, 0.84);
+      --card-border: rgba(33, 21, 15, 0.12);
+      --axis-line: rgba(196, 78, 32, 0.36);
+      --sun-color: #D14A1E;
+      --sun-glow: rgba(209, 74, 30, 0.26);
+      --oled-accent: #FDBA74;
+      --settle-bg: rgba(209, 74, 30, 0.17);
+    }
+
+    [data-tod="night"] {
+      --room-top: #12141D;
+      --room-bg: linear-gradient(180deg, #12141D 0%, #181B26 55%, #141720 100%);
+      --ink-main: #F2EFE9;
+      --ink-sub: #B8BCD0;
+      --ink-muted: #8B90A8;
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.11);
+      --axis-line: rgba(245, 166, 82, 0.32);
+      --sun-color: #F5A652;
+      --sun-glow: rgba(245, 166, 82, 0.25);
+      --oled-accent: #FBBF24;
+      --settle-bg: rgba(245, 166, 82, 0.22);
+    }
+
+    /* =========================================================================
+       2 HARDWARE FINISHES (Ceramic & Titanium)
+       ========================================================================= */
+    [data-finish="ceramic"] {
+      --hw-top: #EFE8DC; --hw-bot: #DFD4C2; --hw-border: #C2B39C;
+      --hw-spec: rgba(255,252,245,0.94); --hw-ink: #292018; --hw-sub: #665645;
+      --key-top: #FAF6EE; --key-bot: #E8DEC9; --key-edge: #B3A288;
+      --accent-top: #D95B38; --accent-bot: #B84222; --accent-edge: #7A2811;
+    }
+    [data-finish="ceramic"][data-tod="night"] {
+      --hw-top: #302A26; --hw-bot: #24201D; --hw-border: #463E38;
+      --hw-spec: rgba(255,244,230,0.08); --hw-ink: #F3ECE3; --hw-sub: #B0A396;
+      --key-top: #3E3631; --key-bot: #2E2824; --key-edge: #191513;
+    }
+
+    [data-finish="titanium"] {
+      --hw-top: #23262E; --hw-bot: #1A1D24; --hw-border: #353A47;
+      --hw-spec: rgba(255,255,255,0.10); --hw-ink: #F4F5F7; --hw-sub: #9CA3B5;
+      --key-top: #323744; --key-bot: #252933; --key-edge: #111318;
+      --accent-top: #F25A2B; --accent-bot: #D93F12; --accent-edge: #8C2305;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      background: var(--room-bg); color: var(--ink-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background 400ms ease, color 250ms ease;
+    }
+    /* Neutral studio desk backdrop when inspecting Mobile 390px PWA frame */
+    [data-vp="mobile"] body {
+      background: #E8E6E1;
+    }
+    [data-vp="mobile"][data-tod="night"] body {
+      background: #0B0D13;
+    }
+
+    .font-mono-hw { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; }
+    .font-serif-ed { font-family: "Newsreader", Georgia, "Songti SC", serif; }
+
+    .hw-body {
+      background: linear-gradient(180deg, var(--hw-top) 0%, var(--hw-bot) 100%);
+      border: 1px solid var(--hw-border);
+      box-shadow: inset 0 1px 0 var(--hw-spec), inset 0 -2px 0 rgba(0,0,0,0.09), 0 22px 46px -14px rgba(15,18,24,0.32);
+      color: var(--hw-ink);
+      position: relative;
+      transition: padding 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hw-screw {
+      width: 6px; height: 6px; border-radius: 9999px;
+      background: rgba(0,0,0,0.16);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.35), 0 1px 0 var(--hw-spec);
+      position: absolute;
+    }
+
+    .hw-oled {
+      background-color: #101312;
+      background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 4px 4px;
+      border: 1.5px solid #080A09;
+      box-shadow: inset 0 3px 10px rgba(0,0,0,0.85), 0 1px 0 var(--hw-spec);
+    }
+
+    .hw-btn-accent {
+      background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent-bot) 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 0 var(--accent-edge), 0 5px 10px rgba(0,0,0,0.22);
+      transition: transform 80ms ease, box-shadow 80ms ease;
+    }
+    .hw-btn-accent:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-edge); }
+
+    .hw-btn-key {
+      background: linear-gradient(180deg, var(--key-top) 0%, var(--key-bot) 100%);
+      box-shadow: inset 0 1px 0 var(--hw-spec), 0 2.5px 0 var(--key-edge), 0 3px 6px rgba(0,0,0,0.12);
+      color: var(--hw-ink);
+      transition: transform 80ms ease, box-shadow 80ms ease;
+    }
+    .hw-btn-key:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 var(--key-edge); }
+
+    .hw-slot {
+      height: 8px; border-radius: 9999px;
+      background: linear-gradient(180deg, #0A0A09 0%, #262522 100%);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.9), 0 1px 0 var(--hw-spec);
+    }
+
+    /* =========================================================================
+       DETACHED OVERLAY THERMAL RECEIPT (Zero Layout Shift!)
+       ========================================================================= */
+    .receipt-mask-down { overflow: hidden; padding-bottom: 24px; pointer-events: none; }
+    .receipt-mask-up   { overflow: hidden; padding-top: 24px; pointer-events: none; }
+
+    .receipt-paper {
+      background: linear-gradient(180deg, #F6F3EC 0%, #FDFCF8 10%, #FAF8F2 100%);
+      color: #1A1916;
+      box-shadow: 0 26px 52px -12px rgba(15, 18, 24, 0.38), 0 10px 20px -8px rgba(15, 18, 24, 0.18);
+      position: relative;
+      pointer-events: auto;
+    }
+    .receipt-serrated-bottom::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
+      background:
+        linear-gradient(135deg, #FAF8F2 50%, transparent 50%) 0 0 / 11px 11px repeat-x,
+        linear-gradient(225deg, #FAF8F2 50%, transparent 50%) 0 0 / 11px 11px repeat-x;
+    }
+    .receipt-serrated-top::before {
+      content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px;
+      background:
+        linear-gradient(315deg, #F6F3EC 50%, transparent 50%) 0 0 / 11px 11px repeat-x,
+        linear-gradient(45deg, #F6F3EC 50%, transparent 50%) 0 0 / 11px 11px repeat-x;
+    }
+
+    @keyframes feedDown {
+      0%   { transform: translateY(-96%); }
+      22%  { transform: translateY(-72%); }
+      28%  { transform: translateY(-70%); }
+      52%  { transform: translateY(-42%); }
+      58%  { transform: translateY(-39%); }
+      82%  { transform: translateY(-14%); }
+      100% { transform: translateY(0%); }
+    }
+    .anim-feed-down { animation: feedDown 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+
+    @keyframes feedUp {
+      0%   { transform: translateY(96%); }
+      22%  { transform: translateY(72%); }
+      28%  { transform: translateY(69%); }
+      52%  { transform: translateY(42%); }
+      58%  { transform: translateY(39%); }
+      82%  { transform: translateY(14%); }
+      100% { transform: translateY(0%); }
+    }
+    .anim-feed-up { animation: feedUp 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+
+    @keyframes tearOffDown {
+      0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+      38%  { opacity: 0.92; transform: translateY(14px) rotate(-2.2deg); }
+      100% { opacity: 0; transform: translateY(46px) rotate(-5deg); }
+    }
+    .anim-tearing-down { animation: tearOffDown 260ms ease-in forwards; pointer-events: none; }
+
+    @keyframes tearOffUp {
+      0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+      38%  { opacity: 0.92; transform: translateY(-16px) rotate(2.2deg); }
+      100% { opacity: 0; transform: translateY(-48px) rotate(5deg); }
+    }
+    .anim-tearing-up { animation: tearOffUp 260ms ease-in forwards; pointer-events: none; }
+
+    @keyframes taskReveal {
+      0%   { max-height: 0; opacity: 0; transform: translateY(-6px); padding-top: 0; padding-bottom: 0; margin-bottom: -8px; background-color: var(--settle-bg); }
+      45%  { max-height: 92px; opacity: 1; transform: translateY(0); padding-top: 12px; padding-bottom: 12px; margin-bottom: 0; background-color: var(--settle-bg); }
+      100% { max-height: 92px; opacity: 1; transform: translateY(0); padding-top: 12px; padding-bottom: 12px; margin-bottom: 0; background-color: var(--card-bg); }
+    }
+    .task-landed { overflow: hidden; animation: taskReveal 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes poolReveal {
+      0%   { opacity: 0; transform: scale(0.96) translateY(-6px); }
+      40%  { opacity: 1; transform: scale(1) translateY(0); box-shadow: 0 0 0 3px var(--sun-glow); }
+      100% { opacity: 1; transform: scale(1) translateY(0); box-shadow: 0 0 0 0 transparent; }
+    }
+    .pool-landed { animation: poolReveal 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .receipt-chip {
+      border: 1px solid #C9C3B4; background: #F1EEE5; color: #2B2924;
+      border-radius: 4px;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+    .receipt-chip:hover { border-color: #1A1916; background: #E7E3D7; }
+
+    .receipt-chip-hold {
+      border: 1.5px dashed #DC3E14; background: #FFF1EC; color: #C9320A;
+      border-radius: 4px; font-weight: 700;
+    }
+    .receipt-chip-hold:hover { background: #FFE3D9; }
+
+    .stamp-pass {
+      border: 1.5px solid #1E6B42; color: #1E6B42; background: rgba(30,107,66,0.07);
+      transform: rotate(-2.5deg); letter-spacing: 0.08em;
+    }
+    .stamp-hold {
+      border: 1.5px dashed #DC3E14; color: #DC3E14; background: rgba(220,62,20,0.08);
+      transform: rotate(2deg); letter-spacing: 0.06em;
+    }
+
+    .axis-ruler {
+      background-image: repeating-linear-gradient(180deg, var(--axis-line) 0px, var(--axis-line) 1px, transparent 1px, transparent 12px);
+    }
+
+    .glass-slot {
+      background: var(--card-bg); border: 1px solid var(--card-border); backdrop-filter: blur(10px);
+    }
+
+    .safe-bottom-dock { bottom: max(12px, env(safe-area-inset-bottom)); }
+
+    /* Clean Architectural 390px PWA Viewport Shell (No tacky phone artwork) */
+    .pwa-shell {
+      width: 390px;
+      height: min(790px, calc(100vh - 108px));
+      border-radius: 36px;
+      background: var(--room-bg);
+      border: 1.5px solid rgba(0,0,0,0.16);
+      box-shadow: 0 32px 70px -20px rgba(15, 18, 24, 0.35), 0 0 0 8px rgba(255,255,255,0.45);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    [data-tod="night"] .pwa-shell {
+      border-color: rgba(255,255,255,0.14);
+      box-shadow: 0 32px 70px -20px rgba(0, 0, 0, 0.72), 0 0 0 8px rgba(255,255,255,0.05);
+    }
+
+    body.is-scrolled .top-dock-compact-pad { padding-top: 10px !important; padding-bottom: 10px !important; }
+    body.is-scrolled .top-dock-hide-scroll { display: none !important; }
+    body.is-scrolled .top-dock-slot-compact { margin-top: 8px !important; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* =========================================================================
+       V2 ADDITIONS — 以上所有样式与原型逐字相同，以下只新增，不改动原有规则
+       小票上的新元素用纸的固定色；日光轴上的新元素用随时段变化的变量
+       ========================================================================= */
+    :root { --alert: #B02E0A; }
+    [data-tod="night"] { --alert: #FF8A62; }
+
+    /* 小票：第三种章（只提示、不拦截）、选中态、选择面板、可改标题、完成候选 */
+    .stamp-note {
+      border: 1.5px dashed #7D786E; color: #5F5A50; background: rgba(125,120,110,0.08);
+      transform: rotate(-1.5deg); letter-spacing: 0.06em;
+    }
+    .receipt-chip.chip-on, .pk-opt.chip-on { background: #1A1916; color: #FAF8F2; border-color: #1A1916; }
+    .pk-panel { background: #ECE8DD; }
+    .pk-opt { background: #FFFFFF; border: 1px solid #BDB7A8; color: #181714; }
+    .pk-opt:hover { border-color: #000000; }
+    .receipt-paper input { color-scheme: light; }
+    .slip-title { background: transparent; border: 0; border-bottom: 1px dashed #CFC9BC; border-radius: 0; padding: 0 0 1px; }
+    .slip-title:hover { border-bottom-color: #8A857A; }
+    .slip-title:focus { outline: none; border-bottom: 1px solid #1A1916; }
+    .cand { background: rgba(255,255,255,0.8); border: 1px dashed #CFC9BC; }
+    .cand-on { background: #FFFFFF; border: 1px solid #1A1916; }
+
+    /* 机器等待：纸不出来。屏幕上的文字原样留着，上面浮一层点阵（见脚本里的 drawMatrix）；“出票”键变成“取消” */
+    .oled-waiting { position: relative; overflow: hidden; }
+    .wait-matrix { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+
+    /* 日光轴：可改字段、选择面板、标题输入 */
+    .axis-chip {
+      border: 1px solid var(--card-border); background: var(--card-bg); color: var(--ink-main);
+      border-radius: 4px; transition: border-color 120ms ease;
+    }
+    .axis-chip:hover { border-color: var(--ink-muted); }
+    .axis-chip.chip-on { background: var(--ink-main); color: var(--room-top); border-color: var(--ink-main); }
+    .axis-picker { background: rgba(128,128,128,0.12); }
+    [data-tod="night"] .axis-picker input { color-scheme: dark; }
+    .axis-title { background: transparent; border: 0; border-bottom: 1px dashed var(--ink-muted); border-radius: 0; color: var(--ink-main); padding: 0 0 2px; }
+    .axis-title:focus { outline: none; border-bottom-style: solid; }
+
+    /* 日期条：今天起 14 天，下面一条横向刻度呼应竖向日光轴 */
+    .day-cell {
+      background: var(--card-bg); border: 1px solid var(--card-border); color: var(--ink-sub);
+      transition: border-color 120ms ease, background-color 160ms ease;
+    }
+    .day-cell:hover { border-color: var(--ink-muted); }
+    .day-cell-on, .day-cell-on:hover { background: var(--ink-main); border-color: var(--ink-main); color: var(--room-top); }
+    .strip-ruler {
+      background-image: repeating-linear-gradient(90deg, var(--axis-line) 0px, var(--axis-line) 1px, transparent 1px, transparent 12px);
+    }
+    @keyframes stripPulse {
+      0%   { box-shadow: 0 0 0 0 var(--sun-glow); }
+      35%  { box-shadow: 0 0 0 4px var(--sun-glow); }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+    .strip-landed { animation: stripPulse 1.2s ease-out; }
+
+    /* =========================================================================
+       PAGES V2 — 登录注册、创建或加入家庭、家庭与成员
+       以上样式与 ht01-home-v2.html 相同；以下是这三个页面新增的
+       表单印在“票”上：纸的颜色固定，不随时段变（和主页的小票一致）
+       ========================================================================= */
+    .tk-label { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: #6B665B; text-transform: uppercase; }
+    .tk-input {
+      width: 100%; background: transparent; border: 0; border-bottom: 1.5px dashed #BDB7A8; border-radius: 0;
+      padding: 7px 0 6px; font-size: 16px; color: #1A1916; color-scheme: light;
+    }
+    .tk-input::placeholder { color: #A39E92; }
+    .tk-input:focus { outline: none; border-bottom: 1.5px solid #1A1916; }
+    .tk-input.bad { border-bottom: 1.5px solid #DC3E14; }
+    .tk-err { color: #C9320A; font-size: 12px; }
+    .tk-hint { color: #6B665B; font-size: 11.5px; }
+    .tk-btn { background: #1A1916; color: #FAF8F2; transition: background-color 120ms ease; }
+    .tk-btn:hover { background: #000000; }
+    .tk-link { color: #3D3A33; text-decoration: underline; text-underline-offset: 3px; }
+    .tk-link:hover { color: #000000; }
+    .tk-rule { border-top: 1px dashed #CFC9BC; }
+    .tk-code { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; letter-spacing: 0.14em; }
+
+    @keyframes feedFast { 0% { transform: translateY(-60%); } 55% { transform: translateY(-12%); } 62% { transform: translateY(-10%); } 100% { transform: translateY(0%); } }
+    .anim-feed-fast { animation: feedFast 520ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
+    @media (prefers-reduced-motion: reduce) { .anim-feed-fast { animation: none; } }
+
+    /* 家庭页：随时段变化的输入框和徽标 */
+    .ax-input {
+      background: transparent; border: 0; border-bottom: 1.5px dashed var(--ink-muted); border-radius: 0;
+      color: var(--ink-main); padding: 7px 0 5px; font-size: 16px; width: 100%; min-height: 38px;
+    }
+    .ax-input::placeholder { color: var(--ink-muted); opacity: 0.75; }
+    .ax-input:focus { outline: none; border-bottom-style: solid; border-bottom-color: var(--ink-main); }
+    .ax-badge { border: 1px solid var(--card-border); color: var(--ink-sub); border-radius: 4px; }
+    .ax-badge-on { background: var(--ink-main); color: var(--room-top); border-color: var(--ink-main); }
+    .ax-err { color: var(--alert); font-size: 12px; }
+    .ax-danger { color: var(--alert); border: 1px solid var(--alert); border-radius: 6px; }
+    .ax-solid { background: var(--ink-main); color: var(--room-top); border-radius: 6px; }
+    .ax-ghost { border: 1px solid var(--card-border); color: var(--ink-main); border-radius: 6px; background: var(--card-bg); }
+    .ax-ghost:hover { border-color: var(--ink-muted); }
+    .sim-kb { background: #D2D5DB; border-top: 1px solid rgba(0,0,0,0.18); }
+    [data-tod="night"] .sim-kb { background: #2A2D36; border-top-color: rgba(255,255,255,0.12); }
+  </style>
+</head>
+<body class="flex flex-col">
+  <div id="app" class="flex-1 flex flex-col"></div>
+  <div id="toast-root" class="fixed left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all" style="top: 58px;"></div>
+
+  <script>
+    const THEME_COLORS = { morning: '#DCEAF5', noon: '#F5F0E4', dusk: '#EED4BF', night: '#12141D' };
+    const TOD_OPTS = [
+      { id: 'morning', zh: '清晨', en: 'AM' }, { id: 'noon', zh: '午后', en: 'Noon' },
+      { id: 'dusk', zh: '黄昏', en: 'Dusk' }, { id: 'night', zh: '深夜', en: 'Night' }
+    ];
+    const SCREENS = [
+      { id: 'login', zh: '登录', en: 'Sign in' },
+      { id: 'register', zh: '注册', en: 'Sign up' },
+      { id: 'forgot', zh: '忘记密码', en: 'Reset password' },
+      { id: 'fork', zh: '创建或加入', en: 'Create or join' },
+      { id: 'invite', zh: '邀请链接', en: 'Invite link' },
+      { id: 'family', zh: '家庭与成员', en: 'Household' }
+    ];
+    const HOME_URL = 'ht01-home-v2.html';
+    const PW_MIN = 8;          // 密码最少位数（暂定）
+    const INVITE_DAYS = 7;     // 邀请有效天数（暂定）
+
+    // 四套配色按本地时间自动切换，和主页同一套时间段
+    function todForNow() {
+      const h = new Date().getHours();
+      return h >= 5 && h < 12 ? 'morning' : (h >= 12 && h < 17 ? 'noon' : (h >= 17 && h < 21 ? 'dusk' : 'night'));
+    }
+
+    // 成员和账号是两回事：account 为 null 的成员没有登录账号，照样可以被分配任务
+    // open = 未完成的家庭可见任务数；priv = 他自己的私有任务数（只有有账号的成员才有）
+    function initialMembers() {
+      return [
+        { id: 'kai', name: 'Kai', dot: '#475569', admin: true,  account: { user: 'kai', email: 'kai@example.com' }, aliases: ['爸爸', 'Dad'], open: 6, priv: 1 },
+        { id: 'mia', name: 'Mia', dot: '#D95B38', admin: false, account: { user: 'mia', email: 'mia@example.com' }, aliases: ['妈妈', 'Mom', '米娅'], open: 5, priv: 1 },
+        { id: 'leo', name: 'Leo', dot: '#2E7D57', admin: false, account: null, aliases: ['儿子', '小 Leo'], open: 2, priv: 0 }
+      ];
+    }
+    // 每个邀请都发给一个具体的成员：用它加入的账号就接管这个成员
+    function initialInvites() {
+      return [
+        { code: 'K7QM-3XPA', member: 'leo', by: 'mia', daysLeft: 6, expired: false },
+        { code: 'EXPD-2222', member: 'leo', by: 'kai', daysLeft: 0, expired: true }
+      ];
+    }
+    function emptyForm() {
+      return { id: '', pw: '', user: '', email: '', pw2: '', resetEmail: '', newPw: '', famName: '', myName: '', code: '', newMember: '', newMemberAliases: '', newAlias: '', rename: '', famRename: '' };
+    }
+
+    const state = {
+      vp: 'mobile',
+      lang: (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en',
+      tod: todForNow(), todAuto: true,
+      screen: 'login',
+      animate: true,            // 换页时放一次出纸动画；同一页里的重绘不重放
+      simKeyboard: false,
+      simLogin: 'ok',           // ok | fail
+      simRegister: 'ok',        // ok | taken
+      simInvite: 'valid',       // valid | expired | infamily
+      fromInvite: false,        // 注册页：是不是从邀请链接过来的
+      forgotStep: 'ask',        // ask | sent | reset | done
+      f: emptyForm(), err: {},
+      focusField: null,
+      me: 'kai',
+      famName: null,            // null = 用示例名
+      members: initialMembers(), invites: initialInvites(),
+      openMember: null, confirmDelete: null, addOpen: false, famRenameOpen: false,
+      joinFound: null,
+      pendingInvite: null       // 从邀请链接点“先登录”时记下，登录成功后直接带到确认加入那一步
+    };
+
+    function L(zh, en) { return state.lang === 'zh' ? zh : en; }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function getMember(id) { return state.members.find(m => m.id === id) || null; }
+    function famName() { return state.famName || L('枫叶家', 'Maple House'); }
+    function meMember() { return getMember(state.me) || state.members[0]; }
+    function isAdmin() { const m = meMember(); return !!(m && m.admin); }
+    function liveInvites() { return state.invites.filter(i => !i.expired); }
+    function inviteFor(memberId) { return liveInvites().find(i => i.member === memberId) || null; }
+    function newCode() {
+      const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      const pick = () => Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
+      return pick() + '-' + pick();
+    }
+    // 模型靠名字和称呼认出负责人，所以一个家里名字和称呼都不能撞
+    function labelTaken(s, exceptMemberId) {
+      const k = s.trim().toLowerCase();
+      if (!k) return false;
+      return state.members.some(m => (m.id !== exceptMemberId && m.name.toLowerCase() === k) || m.aliases.some(a => a.toLowerCase() === k));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-root');
+      if (!el) return;
+      el.innerHTML = `<div class="px-4 py-2 rounded-md font-mono-hw text-[11.5px] bg-[#14161A] text-[#FAF8F5] shadow-xl border border-white/10">${esc(msg)}</div>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.innerHTML = ''; }, 2600);
+    }
+
+    function go(screen) {
+      state.screen = screen; state.err = {}; state.animate = true; state.simKeyboard = false;
+      state.openMember = null; state.confirmDelete = null; state.addOpen = false; state.famRenameOpen = false; state.joinFound = null;
+      if (screen === 'forgot') state.forgotStep = 'ask';
+      render();
+    }
+    function redraw() { render(); }
+
+    // =========================================================================
+    // 预览工具栏（不属于产品）
+    // =========================================================================
+    function renderTopBar() {
+      const isNight = state.tod === 'night';
+      const on = (a) => a ? `background: var(--ink-main); color: ${isNight ? '#12141D' : '#FFFFFF'};` : 'color: var(--ink-sub);';
+      const group = (items) => `<div class="inline-flex p-0.5 rounded-md text-[11px] flex-shrink-0" style="background: var(--card-bg); border: 1px solid var(--card-border);">${items}</div>`;
+      const seg = (act, attr, active, label) => `<button type="button" data-action="${act}" ${attr} class="px-2 py-0.5 rounded font-medium whitespace-nowrap transition" style="${on(active)}">${esc(label)}</button>`;
+      const tool = (act, active, label, color) => `<button type="button" data-action="${act}" class="px-2 py-1 rounded text-[11px] font-medium whitespace-nowrap border transition flex-shrink-0"
+        style="${active ? `background:${color}; color:#FFF; border-color:${color};` : 'border-color: var(--card-border); color: var(--ink-sub);'}">${esc(label)}</button>`;
+      const s = state.screen;
+      const ctx = [];
+      if (s === 'login') ctx.push(tool('cycle-login', state.simLogin !== 'ok', L('登录结果：', 'Result: ') + (state.simLogin === 'ok' ? L('成功', 'OK') : L('密码不对', 'Wrong password')) + ' ↻', '#B45309'));
+      if (s === 'register') {
+        ctx.push(tool('cycle-register', state.simRegister !== 'ok', L('注册结果：', 'Result: ') + (state.simRegister === 'ok' ? L('成功', 'OK') : L('用户名被占用', 'Username taken')) + ' ↻', '#B45309'));
+        ctx.push(tool('toggle-from-invite', state.fromInvite, L('从邀请链接过来', 'Came from an invite'), '#475569'));
+      }
+      if (s === 'invite') ctx.push(tool('cycle-invite', state.simInvite !== 'valid', L('邀请状态：', 'Invite: ') + ({ valid: L('有效', 'Valid'), expired: L('已过期', 'Expired'), infamily: L('我已有家庭', 'Already in one') })[state.simInvite] + ' ↻', '#B45309'));
+      if (s === 'family') ctx.push(tool('cycle-me', false, L('我是：', 'I am: ') + meMember().name + (isAdmin() ? L('（管理员）', ' (admin)') : L('（成员）', ' (member)')) + ' ↻', '#475569'));
+      if (state.vp === 'mobile') ctx.push(tool('toggle-kb', state.simKeyboard, state.simKeyboard ? L('收起软键盘', 'Hide KB') : L('模拟软键盘', 'Sim Keyboard'), '#D95B38'));
+      return `
+        <header class="sticky top-0 z-50 border-b backdrop-blur-md"
+                style="background:${isNight ? 'rgba(18,20,29,0.90)' : 'rgba(255,255,255,0.82)'}; border-color: var(--card-border);">
+          <div class="max-w-[1060px] w-full mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0" data-keep="topbar">
+              <span class="font-mono-hw font-bold tracking-wider text-[11.5px] mr-1">HT-01</span>
+              ${group(SCREENS.map(x => seg('go', `data-screen="${x.id}"`, s === x.id, L(x.zh, x.en))).join(''))}
+              ${group(seg('set-vp', 'data-vp="desktop"', state.vp === 'desktop', L('桌面端', 'Desktop')) + seg('set-vp', 'data-vp="mobile"', state.vp === 'mobile', L('手机 (390px)', 'Mobile')))}
+              ${ctx.join('')}
+            </div>
+            <div class="flex items-center gap-2.5 flex-shrink-0">
+              ${group(seg('set-tod', 'data-tod="auto"', state.todAuto, L('自动', 'Auto')) + TOD_OPTS.map(o => seg('set-tod', `data-tod="${o.id}"`, !state.todAuto && state.tod === o.id, L(o.zh, o.en))).join(''))}
+              <button type="button" data-action="reset-all" class="hover:underline text-[11.5px]" style="color: var(--ink-sub);">${esc(L('重置', 'Reset'))}</button>
+              <button type="button" data-action="toggle-lang" class="font-mono-hw font-semibold text-[11.5px]">${state.lang === 'zh' ? 'EN' : '中文'}</button>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    // =========================================================================
+    // 共用：出票机 + 一张表单票
+    // =========================================================================
+    function field(key, label, type, extra, hint) {
+      const bad = state.err[key];
+      return `
+        <label class="block">
+          <span class="tk-label">${esc(label)}</span>
+          <input data-f="${key}" type="${type}" value="${esc(state.f[key])}" class="tk-input ${bad ? 'bad' : ''}" ${extra || ''} />
+          ${bad ? `<span class="tk-err block mt-1" role="alert">${esc(bad)}</span>` : (hint ? `<span class="tk-hint block mt-1">${esc(hint)}</span>` : '')}
+        </label>`;
+    }
+    function primaryBtn(label) {
+      return `<button type="submit" class="tk-btn w-full min-h-[46px] rounded font-mono-hw text-[13px] font-semibold tracking-wide">${esc(label)}</button>`;
+    }
+    function langLine() {
+      return `
+        <div class="flex items-center justify-center gap-2 font-mono-hw text-[11px]" style="color: var(--ink-sub);">
+          <button type="button" data-action="set-lang" data-lang="zh" class="min-h-[36px] px-2 ${state.lang === 'zh' ? 'font-bold underline underline-offset-4' : 'opacity-70'}">中文</button>
+          <span class="opacity-40">/</span>
+          <button type="button" data-action="set-lang" data-lang="en" class="min-h-[36px] px-2 ${state.lang === 'en' ? 'font-bold underline underline-offset-4' : 'opacity-70'}">English</button>
+        </div>`;
+    }
+    // oled: { left, right, bad }。出错时机器屏幕上也亮一行，和主页的状态行一个思路
+    function machine(oled, paper, isMobile) {
+      const anim = state.animate ? 'anim-feed-fast' : '';
+      return `
+        <div class="w-full ${isMobile ? '' : 'max-w-[420px]'} mx-auto">
+          <div class="text-center mb-4">
+            <div class="font-mono-hw text-[10px] font-semibold tracking-[0.16em]" style="color: var(--sun-color);">HT-01 CHRONO</div>
+            <div class="font-serif-ed ${isMobile ? 'text-[28px]' : 'text-[32px]'} leading-tight">HomeTask</div>
+          </div>
+          <div class="hw-body rounded-2xl px-3.5 pt-3 pb-2.5 z-10">
+            <span class="hw-screw top-2 left-2"></span><span class="hw-screw top-2 right-2"></span>
+            <div class="hw-oled rounded-lg px-3 py-2 mx-2 flex items-center justify-between gap-3 font-mono-hw text-[10.5px] font-semibold tracking-wider">
+              <span style="color: var(--oled-accent);">${esc(oled.left)}</span>
+              <span class="text-right" style="color: ${oled.bad ? '#FF8A62' : 'rgba(255,255,255,0.55)'};" ${oled.bad ? 'role="status"' : ''}>${oled.bad ? '● ' : ''}${esc(oled.right)}</span>
+            </div>
+            <div class="hw-slot mt-2.5"></div>
+          </div>
+          <div class="receipt-mask-down -mt-[7px] px-3 relative z-20">
+            <div class="${anim}">
+              <div class="receipt-paper receipt-serrated-bottom px-5 pt-6 pb-5">${paper}</div>
+            </div>
+          </div>
+          <div class="mt-2">${langLine()}</div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 登录
+    // =========================================================================
+    function renderLogin(isMobile) {
+      const bad = state.err.form;
+      const paper = `
+        <div class="tk-label">${esc(L('登录票', 'SIGN-IN SLIP'))}</div>
+        <h1 class="font-serif-ed text-[25px] leading-tight mt-0.5">${esc(L('登录', 'Sign in'))}</h1>
+        ${state.pendingInvite ? `<p class="tk-hint mt-2">${esc(L(`登录后会回到邀请 ${state.pendingInvite.code}，确认后加入。`, `After signing in you will return to invite ${state.pendingInvite.code} to confirm joining.`))}</p>` : ''}
+        <form data-form="login" class="space-y-4 mt-4" novalidate>
+          ${field('id', L('用户名或邮箱', 'Username or email'), 'text', 'autocomplete="username" autocapitalize="none" spellcheck="false"')}
+          ${field('pw', L('密码', 'Password'), 'password', 'autocomplete="current-password"')}
+          ${bad ? `<div class="tk-err" role="alert">${esc(bad)}</div>` : ''}
+          ${primaryBtn(L('登录 →', 'Sign in →'))}
+        </form>
+        <div class="flex items-center justify-between mt-2 text-[12.5px]">
+          <button type="button" data-action="go" data-screen="forgot" class="tk-link min-h-[36px]">${esc(L('忘记密码？', 'Forgot password?'))}</button>
+          <button type="button" data-action="go" data-screen="register" class="tk-link min-h-[36px]">${esc(L('注册新账号', 'Create an account'))}</button>
+        </div>
+        <div class="tk-rule mt-3 pt-4">
+          <button type="button" data-action="guest" class="receipt-chip w-full min-h-[44px] text-[13.5px] font-medium">${esc(L('不注册，先试试 →', 'Try it without an account →'))}</button>
+          <p class="tk-hint mt-2">${esc(L('会进入一个带示例任务的临时家庭，每天可以试 10 次。', 'You get a temporary household with sample tasks, 10 tries a day.'))}</p>
+        </div>`;
+      return machine({ left: 'HT-01 · SIGN IN', right: bad ? L('没通过', 'DENIED') : 'READY', bad: !!bad }, paper, isMobile);
+    }
+    function submitLogin() {
+      state.err = {};
+      if (!state.f.id.trim()) state.err.id = L('填用户名或邮箱', 'Enter your username or email');
+      if (!state.f.pw) state.err.pw = L('填密码', 'Enter your password');
+      if (Object.keys(state.err).length) { state.focusField = state.err.id ? 'id' : 'pw'; return redraw(); }
+      // 不说明是账号不存在还是密码错，避免被人拿来试哪些账号存在
+      if (state.simLogin === 'fail') { state.err.form = L('用户名、邮箱或密码不对。', 'That username, email or password is not right.'); state.f.pw = ''; state.focusField = 'pw'; return redraw(); }
+      if (state.pendingInvite && state.invites.includes(state.pendingInvite)) {
+        const inv = state.pendingInvite; state.pendingInvite = null;
+        go('fork'); state.joinFound = inv; return redraw();
+      }
+      showToast(L('登录成功 → 进入主页', 'Signed in → going to the home screen'));
+      redraw();
+    }
+
+    // =========================================================================
+    // 注册（可以是从邀请链接过来的）
+    // =========================================================================
+    function inviteBanner(inv) {
+      const m = getMember(inv.member), by = getMember(inv.by);
+      return `
+        <div class="pk-panel rounded px-3 py-2.5 text-[12.5px] leading-relaxed">
+          <span class="tk-label block mb-0.5">${esc(L('邀请', 'INVITE'))} · <span class="tk-code">${esc(inv.code)}</span></span>
+          ${esc(L(`${by ? by.name : '家里人'} 邀请你加入「${famName()}」。加入后你就是成员 ${m.name}，已经分给 ${m.name} 的任务都归你。`,
+                  `${by ? by.name : 'Someone'} invited you to "${famName()}". You will join as ${m.name}, and tasks already assigned to ${m.name} become yours.`))}
+        </div>`;
+    }
+    function renderRegister(isMobile) {
+      const inv = state.fromInvite ? liveInvites()[0] : null;
+      const paper = `
+        <div class="tk-label">${esc(L('登记票', 'SIGN-UP SLIP'))}</div>
+        <h1 class="font-serif-ed text-[25px] leading-tight mt-0.5">${esc(L('注册', 'Create an account'))}</h1>
+        ${inv ? `<div class="mt-3">${inviteBanner(inv)}</div>` : ''}
+        <form data-form="register" class="space-y-4 mt-4" novalidate>
+          ${field('user', L('用户名', 'Username'), 'text', 'autocomplete="username" autocapitalize="none" spellcheck="false"', L('3 到 20 位，字母、数字或下划线。登录时用。', '3–20 letters, digits or underscores. You sign in with it.'))}
+          ${field('email', L('邮箱', 'Email'), 'email', 'autocomplete="email" autocapitalize="none" spellcheck="false"', L('只用来找回密码，也可以用它登录。', 'Only used to reset your password. You can also sign in with it.'))}
+          ${field('pw2', L('密码', 'Password'), 'password', 'autocomplete="new-password"', L(`至少 ${PW_MIN} 位。`, `At least ${PW_MIN} characters.`))}
+          ${primaryBtn(inv ? L('注册并加入 →', 'Sign up and join →') : L('注册 →', 'Sign up →'))}
+        </form>
+        <div class="mt-2 text-[12.5px]">
+          <button type="button" data-action="go" data-screen="login" class="tk-link min-h-[36px]">${esc(L('已经有账号了，去登录', 'I already have an account'))}</button>
+        </div>`;
+      const anyErr = Object.keys(state.err).length > 0;
+      return machine({ left: 'HT-01 · SIGN UP', right: anyErr ? L('请检查', 'CHECK FIELDS') : 'READY', bad: anyErr }, paper, isMobile);
+    }
+    function submitRegister() {
+      state.err = {};
+      const u = state.f.user.trim(), e = state.f.email.trim(), p = state.f.pw2;
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(u)) state.err.user = L('用户名要 3 到 20 位，只能是字母、数字或下划线', 'Use 3–20 letters, digits or underscores');
+      else if (state.simRegister === 'taken') state.err.user = L('这个用户名已经有人用了', 'That username is taken');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) state.err.email = L('邮箱格式不对', 'That does not look like an email address');
+      if (p.length < PW_MIN) state.err.pw2 = L(`密码至少 ${PW_MIN} 位`, `Use at least ${PW_MIN} characters`);
+      if (Object.keys(state.err).length) { state.focusField = state.err.user ? 'user' : (state.err.email ? 'email' : 'pw2'); return redraw(); }
+      if (state.fromInvite && liveInvites()[0]) return joinWith(liveInvites()[0], u, e);
+      showToast(L('注册成功，下一步：创建或加入家庭', 'Account created. Next: create or join a household'));
+      go('fork');
+    }
+
+    // =========================================================================
+    // 忘记密码：填邮箱 → 已发送 → （邮件里的链接）设新密码 → 完成
+    // =========================================================================
+    function renderForgot(isMobile) {
+      const step = state.forgotStep;
+      let body = '';
+      if (step === 'ask') body = `
+        <form data-form="forgot" class="space-y-4 mt-4" novalidate>
+          ${field('resetEmail', L('注册时填的邮箱', 'The email you signed up with'), 'email', 'autocomplete="email" autocapitalize="none" spellcheck="false"')}
+          ${primaryBtn(L('发送重置邮件 →', 'Send reset email →'))}
+        </form>`;
+      if (step === 'sent') body = `
+        <p class="mt-3 text-[13.5px] leading-relaxed">${esc(L('如果这个邮箱注册过，重置密码的链接已经发过去了。请到邮箱里点开它。', 'If that address has an account, a reset link is on its way. Open it from your inbox.'))}</p>
+        <p class="tk-hint mt-2">${esc(L('没收到？看看垃圾邮件，或者回上一步重新发。', 'Nothing yet? Check spam, or go back and send it again.'))}</p>
+        <div class="tk-rule mt-4 pt-3">
+          <button type="button" data-action="forgot-open-link" class="receipt-chip w-full min-h-[44px] text-[12.5px] font-mono-hw">${esc(L('（原型）模拟点开邮件里的链接', '(prototype) open the link from the email'))}</button>
+        </div>`;
+      if (step === 'reset') body = `
+        <form data-form="reset" class="space-y-4 mt-4" novalidate>
+          ${field('newPw', L('新密码', 'New password'), 'password', 'autocomplete="new-password"', L(`至少 ${PW_MIN} 位。`, `At least ${PW_MIN} characters.`))}
+          ${primaryBtn(L('保存新密码 →', 'Save new password →'))}
+        </form>`;
+      if (step === 'done') body = `
+        <div class="mt-3 flex items-center gap-2">
+          <span class="stamp-pass font-mono-hw text-[10.5px] font-bold px-1.5 py-0.5 rounded">PASS</span>
+          <span class="text-[13.5px]">${esc(L('密码已经更新，用新密码登录。', 'Password updated. Sign in with the new one.'))}</span>
+        </div>
+        <div class="mt-4"><button type="button" data-action="go" data-screen="login" class="tk-btn w-full min-h-[46px] rounded font-mono-hw text-[13px] font-semibold tracking-wide">${esc(L('去登录 →', 'Go to sign in →'))}</button></div>`;
+      const title = step === 'reset' ? L('设置新密码', 'Set a new password') : (step === 'done' ? L('完成', 'Done') : L('找回密码', 'Reset password'));
+      const paper = `
+        <div class="tk-label">${esc(L('重置票', 'RESET SLIP'))} · ${({ ask: 1, sent: 2, reset: 3, done: 3 })[step]}/3</div>
+        <h1 class="font-serif-ed text-[25px] leading-tight mt-0.5">${esc(title)}</h1>
+        ${body}
+        ${step === 'done' ? '' : `<div class="mt-2 text-[12.5px]"><button type="button" data-action="${step === 'sent' ? 'forgot-back' : 'go'}" data-screen="login" class="tk-link min-h-[36px]">${esc(step === 'sent' ? L('‹ 换个邮箱重新发', '‹ Use a different email') : L('‹ 回到登录', '‹ Back to sign in'))}</button></div>`}`;
+      const anyErr = Object.keys(state.err).length > 0;
+      return machine({ left: 'HT-01 · RESET', right: anyErr ? L('请检查', 'CHECK FIELDS') : (step === 'sent' ? L('已发送', 'SENT') : 'READY'), bad: anyErr }, paper, isMobile);
+    }
+
+    // =========================================================================
+    // 登录了但还没有家庭：创建一个，或者用邀请码加入
+    // =========================================================================
+    function findInvite(raw) {
+      const k = raw.trim().toUpperCase().replace(/\s+/g, '');
+      return state.invites.find(i => i.code === k || i.code.replace('-', '') === k) || null;
+    }
+    function renderFork(isMobile) {
+      const jf = state.joinFound;
+      const paper = `
+        <div class="tk-label">${esc(L('入户票', 'HOUSEHOLD SLIP'))}</div>
+        <h1 class="font-serif-ed text-[25px] leading-tight mt-0.5">${esc(L('你还不在任何家庭里', 'You are not in a household yet'))}</h1>
+        <p class="tk-hint mt-1">${esc(L('任务都属于一个家庭。一个账号只能属于一个家庭。', 'Tasks belong to a household. An account can belong to only one.'))}</p>
+
+        <div class="tk-rule mt-4 pt-4">
+          <div class="tk-label">A · ${esc(L('创建一个家庭', 'CREATE A HOUSEHOLD'))}</div>
+          <form data-form="create" class="space-y-4 mt-3" novalidate>
+            ${field('famName', L('家庭的名字', 'Household name'), 'text', `placeholder="${esc(L('例如：枫叶家', 'e.g. Maple House'))}"`)}
+            ${field('myName', L('家里人怎么叫你', 'What your family calls you'), 'text', '', L('这就是任务上显示的负责人名字，之后可以改、可以加别的称呼。', 'This is the name shown on tasks. You can change it or add nicknames later.'))}
+            ${primaryBtn(L('创建 →', 'Create →'))}
+          </form>
+        </div>
+
+        <div class="tk-rule mt-5 pt-4">
+          <div class="tk-label">B · ${esc(L('加入已有的家庭', 'JOIN AN EXISTING ONE'))}</div>
+          ${jf ? `
+            <div class="mt-3">${inviteBanner(jf)}</div>
+            <div class="flex gap-2 mt-3">
+              <button type="button" data-action="join-confirm" class="tk-btn flex-1 min-h-[46px] rounded font-mono-hw text-[13px] font-semibold tracking-wide">${esc(L('加入 →', 'Join →'))}</button>
+              <button type="button" data-action="join-cancel" class="receipt-chip px-4 min-h-[46px] text-[13px]">${esc(L('不是我', 'Not me'))}</button>
+            </div>
+          ` : `
+            <form data-form="join" class="space-y-4 mt-3" novalidate>
+              ${field('code', L('邀请码', 'Invite code'), 'text', `placeholder="XXXX-XXXX" autocapitalize="characters" spellcheck="false" autocomplete="off"`, L('让家人在“家庭与成员”里给你发一个。原型里可以试 K7QM-3XPA（有效）和 EXPD-2222（已过期）。', 'Ask a family member to send one from Household. In this prototype try K7QM-3XPA (valid) or EXPD-2222 (expired).'))}
+              <button type="submit" class="receipt-chip w-full min-h-[46px] font-mono-hw text-[13px] font-semibold tracking-wide">${esc(L('查看邀请 →', 'Look up invite →'))}</button>
+            </form>
+          `}
+        </div>
+        <div class="mt-3 text-[12.5px]"><button type="button" data-action="logout" class="tk-link min-h-[36px]">${esc(L('退出登录', 'Sign out'))}</button></div>`;
+      const anyErr = Object.keys(state.err).length > 0;
+      return machine({ left: 'HT-01 · NO HOUSEHOLD', right: anyErr ? L('请检查', 'CHECK FIELDS') : 'READY', bad: anyErr }, paper, isMobile);
+    }
+    function submitCreate() {
+      state.err = {};
+      const n = state.f.famName.trim(), me = state.f.myName.trim();
+      if (!n) state.err.famName = L('给家庭起个名字', 'Give the household a name');
+      if (!me) state.err.myName = L('填一个家里人叫你的名字', 'Enter the name your family uses for you');
+      if (Object.keys(state.err).length) { state.focusField = state.err.famName ? 'famName' : 'myName'; return redraw(); }
+      state.famName = n;
+      state.members = [{ id: 'me', name: me, dot: '#475569', admin: true, account: { user: state.f.user.trim() || 'me', email: state.f.email.trim() || 'me@example.com' }, aliases: [], open: 0, priv: 0 }];
+      state.invites = []; state.me = 'me';
+      showToast(L(`「${n}」建好了，你是管理员`, `"${n}" is ready. You are its admin`));
+      go('family');
+    }
+    function submitJoin() {
+      state.err = {};
+      const inv = findInvite(state.f.code);
+      if (!state.f.code.trim()) state.err.code = L('填邀请码', 'Enter the invite code');
+      else if (!inv) state.err.code = L('找不到这个邀请码，检查一下有没有打错', 'No invite matches that code. Check for typos');
+      else if (inv.expired) state.err.code = L('这个邀请已经过期了，请家人重新发一个', 'That invite has expired. Ask for a new one');
+      if (state.err.code) { state.focusField = 'code'; return redraw(); }
+      state.joinFound = inv; redraw();
+    }
+    // 用邀请加入：这个账号接管邀请对应的成员，邀请随即作废
+    function joinWith(inv, user, email) {
+      const m = getMember(inv.member);
+      if (m) { m.account = { user: user || 'newuser', email: email || 'new@example.com' }; state.me = m.id; }
+      state.invites = state.invites.filter(i => i !== inv);
+      showToast(L(`已加入「${famName()}」，你是 ${m ? m.name : ''}`, `Joined "${famName()}" as ${m ? m.name : ''}`));
+      go('family');
+    }
+
+    // =========================================================================
+    // 邀请链接的落地页（还没登录时点开邀请链接）
+    // =========================================================================
+    function renderInvite(isMobile) {
+      const st = state.simInvite;
+      const inv = liveInvites()[0] || { code: 'K7QM-3XPA', member: state.members[state.members.length - 1].id, by: state.members[0].id, daysLeft: 6 };
+      let body = '';
+      if (st === 'valid') body = `
+        <div class="mt-3">${inviteBanner(inv)}</div>
+        <p class="tk-hint mt-2">${esc(L(`还有 ${inv.daysLeft} 天有效，只能用一次。`, `Valid for ${inv.daysLeft} more days. Single use.`))}</p>
+        <div class="space-y-2 mt-4">
+          <button type="button" data-action="invite-register" class="tk-btn w-full min-h-[46px] rounded font-mono-hw text-[13px] font-semibold tracking-wide">${esc(L('注册并加入 →', 'Sign up and join →'))}</button>
+          <button type="button" data-action="invite-login" class="receipt-chip w-full min-h-[46px] text-[13px]">${esc(L('我已经有账号，先登录', 'I have an account, sign in first'))}</button>
+        </div>`;
+      if (st === 'expired') body = `
+        <div class="mt-3 flex items-start gap-2">
+          <span class="stamp-hold font-mono-hw text-[10.5px] font-bold px-1.5 py-0.5 rounded flex-shrink-0 mt-0.5">EXPIRED</span>
+          <span class="text-[13.5px] leading-relaxed">${esc(L('这个邀请已经过期或者被用过了。请发邀请的家人在“家庭与成员”里重新发一个。', 'This invite has expired or was already used. Ask whoever sent it to create a new one from Household.'))}</span>
+        </div>
+        <div class="mt-4"><button type="button" data-action="go" data-screen="login" class="receipt-chip w-full min-h-[46px] text-[13px]">${esc(L('回到登录', 'Back to sign in'))}</button></div>`;
+      if (st === 'infamily') body = `
+        <div class="mt-3 flex items-start gap-2">
+          <span class="stamp-note font-mono-hw text-[10.5px] font-bold px-1.5 py-0.5 rounded flex-shrink-0 mt-0.5">NOTE</span>
+          <span class="text-[13.5px] leading-relaxed">${esc(L(`你已经在「${famName()}」里了。一个账号只能属于一个家庭，所以这个邀请用不了。`, `You are already in "${famName()}". An account can belong to only one household, so this invite cannot be used.`))}</span>
+        </div>
+        <div class="mt-4"><a href="${HOME_URL}" class="tk-btn w-full min-h-[46px] rounded font-mono-hw text-[13px] font-semibold tracking-wide flex items-center justify-center">${esc(L('回到我的任务 →', 'Back to my tasks →'))}</a></div>`;
+      const paper = `
+        <div class="tk-label">${esc(L('邀请票', 'INVITE SLIP'))}</div>
+        <h1 class="font-serif-ed text-[25px] leading-tight mt-0.5">${esc(st === 'valid' ? L('有人邀请你', 'You have been invited') : (st === 'expired' ? L('邀请失效了', 'This invite no longer works') : L('用不了这个邀请', 'This invite cannot be used')))}</h1>
+        ${body}`;
+      return machine({ left: 'HT-01 · INVITE', right: st === 'valid' ? 'READY' : (st === 'expired' ? L('已失效', 'EXPIRED') : L('用不了', 'N/A')), bad: st !== 'valid' }, paper, isMobile);
+    }
+
+    // =========================================================================
+    // 家庭与成员（登录后，从主页进来）
+    // =========================================================================
+    function memberRow(m, isMobile) {
+      const open = state.openMember === m.id, mine = m.id === state.me, admin = isAdmin();
+      const inv = inviteFor(m.id);
+      const tap = isMobile ? 'min-h-[36px]' : '';
+      const badge = (txt, onCls) => `<span class="ax-badge ${onCls || ''} font-mono-hw text-[9.5px] font-semibold px-1.5 py-0.5 whitespace-nowrap">${esc(txt)}</span>`;
+      const delAsk = state.confirmDelete === m.id;
+      const delText = m.account
+        ? L(`删除后：分给 ${m.name} 的 ${m.open} 条任务会保留，负责人清空；${m.name} 自己的 ${m.priv} 条私有任务会一起删掉；${m.name} 的账号还在，但不再属于这个家。`,
+            `After deleting: the ${m.open} tasks assigned to ${m.name} are kept and become unassigned; ${m.name}'s ${m.priv} private tasks are deleted; ${m.name}'s account remains but leaves this household.`)
+        : L(`删除后：分给 ${m.name} 的 ${m.open} 条任务会保留，负责人清空。`, `After deleting: the ${m.open} tasks assigned to ${m.name} are kept and become unassigned.`);
+      return `
+        <div class="glass-slot rounded-xl ${isMobile ? 'px-3 py-2.5' : 'px-4 py-3'}">
+          <button type="button" data-action="open-member" data-id="${m.id}" aria-expanded="${open}" class="w-full text-left flex items-center gap-2.5 ${tap}">
+            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${m.dot};"></span>
+            <span class="flex-1 min-w-0">
+              <span class="text-[15px] font-medium">${esc(m.name)}</span>
+              ${mine ? `<span class="font-mono-hw text-[10px] ml-1" style="color: var(--sun-color);">${esc(L('· 你', '· you'))}</span>` : ''}
+              <span class="block text-[11.5px] truncate" style="color: var(--ink-muted);">${m.aliases.length ? esc(m.aliases.join(' · ')) : esc(L('还没有别的称呼', 'no nicknames yet'))}</span>
+            </span>
+            <span class="flex flex-col items-end gap-1 flex-shrink-0">
+              ${m.admin ? badge(L('管理员', 'ADMIN'), 'ax-badge-on') : ''}
+              ${m.account ? badge(L('有账号', 'ACCOUNT')) : badge(inv ? L('已邀请', 'INVITED') : L('没有账号', 'NO ACCOUNT'))}
+            </span>
+            <span class="font-mono-hw text-[11px] flex-shrink-0" style="color: var(--ink-muted);">${open ? '▴' : '▾'}</span>
+          </button>
+          ${!open ? '' : `
+            <div class="mt-3 pt-3 space-y-3.5 border-t" style="border-color: var(--card-border);">
+              <div>
+                <div class="font-mono-hw text-[10px] font-semibold tracking-wider" style="color: var(--ink-muted);">${esc(L('名字', 'NAME'))}</div>
+                <form data-form="rename" data-id="${m.id}" class="flex items-end gap-2 mt-0.5" novalidate>
+                  <input data-f="rename" value="${esc(state.f.rename)}" class="ax-input flex-1" aria-label="${esc(L('名字', 'Name'))}" />
+                  <button type="submit" class="ax-ghost px-3 ${isMobile ? 'min-h-[36px]' : 'py-1'} text-[12px] flex-shrink-0">${esc(L('保存', 'Save'))}</button>
+                </form>
+                ${state.err.rename ? `<div class="ax-err mt-1" role="alert">${esc(state.err.rename)}</div>` : ''}
+              </div>
+              <div>
+                <div class="font-mono-hw text-[10px] font-semibold tracking-wider" style="color: var(--ink-muted);">${esc(L('称呼', 'NICKNAMES'))}</div>
+                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                  ${m.aliases.map(a => `
+                    <span class="axis-chip inline-flex items-center text-[12.5px] pl-2">
+                      ${esc(a)}
+                      <button type="button" data-action="del-alias" data-id="${m.id}" data-alias="${esc(a)}" aria-label="${esc(L('删掉称呼 ' + a, 'Remove nickname ' + a))}" class="px-2 ${isMobile ? 'min-h-[36px]' : 'py-1'} opacity-60 hover:opacity-100">×</button>
+                    </span>`).join('')}
+                </div>
+                <form data-form="alias" data-id="${m.id}" class="flex items-end gap-2 mt-1.5" novalidate>
+                  <input data-f="newAlias" value="${esc(state.f.newAlias)}" class="ax-input flex-1" placeholder="${esc(L('再加一个称呼，例如“老大”', 'Add another, e.g. "kiddo"'))}" aria-label="${esc(L('新称呼', 'New nickname'))}" />
+                  <button type="submit" class="ax-ghost px-3 ${isMobile ? 'min-h-[36px]' : 'py-1'} text-[12px] flex-shrink-0">${esc(L('加上', 'Add'))}</button>
+                </form>
+                ${state.err.newAlias ? `<div class="ax-err mt-1" role="alert">${esc(state.err.newAlias)}</div>` : ''}
+                <p class="text-[11.5px] mt-1.5" style="color: var(--ink-muted);">${esc(L('说“让儿子去倒垃圾”时，系统靠名字和称呼认出是谁，所以一个家里不能有重复的。', 'When you say "ask the kiddo to take out the trash", names and nicknames decide who that is, so each must be unique in the household.'))}</p>
+              </div>
+              <div>
+                <div class="font-mono-hw text-[10px] font-semibold tracking-wider" style="color: var(--ink-muted);">${esc(L('账号', 'ACCOUNT'))}</div>
+                ${m.account ? `
+                  <div class="text-[13px] mt-1">@${esc(m.account.user)}${mine ? ` · ${esc(m.account.email)}` : ''}</div>
+                ` : (inv ? `
+                  <div class="text-[13px] mt-1">${esc(L(`已经发了邀请 ${inv.code}，等 ${m.name} 用它注册。`, `Invite ${inv.code} is out. Waiting for ${m.name} to sign up with it.`))}</div>
+                ` : `
+                  <div class="text-[13px] mt-1">${esc(L(`${m.name} 没有账号。不登录也能被分配任务，家里人可以替 TA 勾完成。`, `${m.name} has no account. They can still be assigned tasks, and anyone can tick them off.`))}</div>
+                  <button type="button" data-action="invite-member" data-id="${m.id}" class="ax-ghost px-3 ${isMobile ? 'min-h-[36px]' : 'py-1.5'} text-[12.5px] mt-2">${esc(L(`邀请 ${m.name} 自己登录`, `Invite ${m.name} to sign in`))}</button>
+                `)}
+              </div>
+              ${mine ? '' : (admin ? (delAsk ? `
+                <div class="rounded-lg p-3 space-y-2.5" style="border: 1.5px dashed var(--alert);">
+                  <div class="text-[13px] leading-relaxed">${esc(delText)}</div>
+                  <div class="flex gap-2">
+                    <button type="button" data-action="delete-confirm" data-id="${m.id}" class="ax-danger px-3 ${isMobile ? 'min-h-[36px]' : 'py-1.5'} text-[12.5px] font-semibold">${esc(L(`确认删除 ${m.name}`, `Delete ${m.name}`))}</button>
+                    <button type="button" data-action="delete-cancel" class="ax-ghost px-3 ${isMobile ? 'min-h-[36px]' : 'py-1.5'} text-[12.5px]">${esc(L('取消', 'Cancel'))}</button>
+                  </div>
+                </div>
+              ` : `
+                <button type="button" data-action="delete-ask" data-id="${m.id}" class="text-[12.5px] underline underline-offset-4 ${tap}" style="color: var(--alert);">${esc(L('删除这个成员…', 'Delete this member…'))}</button>
+              `) : `
+                <div class="text-[11.5px]" style="color: var(--ink-muted);">${esc(L('只有管理员能删除成员。', 'Only the admin can delete members.'))}</div>
+              `)}
+            </div>
+          `}
+        </div>`;
+    }
+    function inviteTicket(inv, isMobile) {
+      const m = getMember(inv.member), by = getMember(inv.by);
+      return `
+        <div class="receipt-paper receipt-serrated-bottom px-4 pt-3.5 pb-3 mb-3">
+          <div class="tk-label">${esc(L('邀请票', 'INVITE'))} · ${esc(L('给', 'FOR'))} ${esc(m ? m.name : '')}</div>
+          <div class="tk-code text-[22px] mt-1">${esc(inv.code)}</div>
+          <div class="tk-hint mt-1">${esc(L(`还有 ${inv.daysLeft} 天有效 · 只能用一次`, `${inv.daysLeft} days left · single use`) + (by ? L(` · ${by.name} 发出`, ` · sent by ${by.name}`) : ''))}</div>
+          <div class="flex gap-2 mt-2.5">
+            <button type="button" data-action="copy-invite" data-code="${inv.code}" class="tk-btn flex-1 ${isMobile ? 'min-h-[40px]' : 'py-1.5'} rounded font-mono-hw text-[12px] font-semibold">${esc(L('复制邀请链接', 'Copy invite link'))}</button>
+            <button type="button" data-action="revoke-invite" data-code="${inv.code}" class="receipt-chip px-3 ${isMobile ? 'min-h-[40px]' : 'py-1.5'} text-[12px]">${esc(L('撤销', 'Revoke'))}</button>
+          </div>
+        </div>`;
+    }
+    function renderFamily(isMobile) {
+      const admin = isAdmin(), me = meMember();
+      const withAcc = state.members.filter(m => m.account).length;
+      const live = liveInvites();
+      const head = `
+        <div>
+          <a href="${HOME_URL}" class="inline-flex items-center font-mono-hw text-[11.5px] ${isMobile ? 'min-h-[36px]' : ''}" style="color: var(--ink-sub);">${esc(L('‹ 回到任务', '‹ Back to tasks'))}</a>
+          <div class="font-mono-hw text-[10px] font-semibold tracking-[0.12em] mt-1" style="color: var(--sun-color);">
+            ${esc(L(`家庭 · ${state.members.length} 位成员 · ${withAcc} 位有账号`, `HOUSEHOLD · ${state.members.length} MEMBERS · ${withAcc} WITH AN ACCOUNT`))}
+          </div>
+          ${state.famRenameOpen ? `
+            <form data-form="fam-rename" class="flex items-end gap-2 mt-1" novalidate>
+              <input data-f="famRename" value="${esc(state.f.famRename)}" class="ax-input flex-1 font-serif-ed !text-[24px]" aria-label="${esc(L('家庭的名字', 'Household name'))}" />
+              <button type="submit" class="ax-solid px-3 ${isMobile ? 'min-h-[36px]' : 'py-1.5'} text-[12px] font-semibold flex-shrink-0">${esc(L('保存', 'Save'))}</button>
+              <button type="button" data-action="fam-rename-cancel" class="ax-ghost px-3 ${isMobile ? 'min-h-[36px]' : 'py-1.5'} text-[12px] flex-shrink-0">${esc(L('取消', 'Cancel'))}</button>
+            </form>
+            ${state.err.famRename ? `<div class="ax-err mt-1" role="alert">${esc(state.err.famRename)}</div>` : ''}
+          ` : `
+            <div class="flex items-baseline gap-3 mt-0.5">
+              <h1 class="font-serif-ed ${isMobile ? 'text-[26px]' : 'text-[34px]'} leading-tight">${esc(famName())}</h1>
+              ${admin ? `<button type="button" data-action="fam-rename-open" class="text-[12px] underline underline-offset-4 ${isMobile ? 'min-h-[36px]' : ''}" style="color: var(--ink-sub);">${esc(L('改名', 'Rename'))}</button>` : ''}
+            </div>
+          `}
+        </div>`;
+      const membersBlock = `
+        <section>
+          <div class="flex items-baseline gap-2 mb-2">
+            <h2 class="font-serif-ed ${isMobile ? 'text-[17px]' : 'text-[19px]'}">${esc(L('成员', 'Members'))}</h2>
+            <span class="font-mono-hw text-[10.5px]" style="color: var(--ink-muted);">${esc(L('点开一行可以改名字和称呼', 'open a row to edit name and nicknames'))}</span>
+          </div>
+          <div class="space-y-2">
+            ${state.members.map(m => memberRow(m, isMobile)).join('')}
+            ${state.addOpen ? `
+              <form data-form="add-member" class="rounded-xl p-3 space-y-3" style="border: 1.5px dashed var(--ink-muted);" novalidate>
+                <div>
+                  <div class="font-mono-hw text-[10px] font-semibold tracking-wider" style="color: var(--ink-muted);">${esc(L('名字', 'NAME'))}</div>
+                  <input data-f="newMember" value="${esc(state.f.newMember)}" class="ax-input" placeholder="${esc(L('例如：奶奶', 'e.g. Grandma'))}" aria-label="${esc(L('新成员的名字', 'New member name'))}" />
+                  ${state.err.newMember ? `<div class="ax-err mt-1" role="alert">${esc(state.err.newMember)}</div>` : ''}
+                </div>
+                <div>
+                  <div class="font-mono-hw text-[10px] font-semibold tracking-wider" style="color: var(--ink-muted);">${esc(L('别的称呼（可不填，用逗号隔开）', 'OTHER NICKNAMES (OPTIONAL, COMMA-SEPARATED)'))}</div>
+                  <input data-f="newMemberAliases" value="${esc(state.f.newMemberAliases)}" class="ax-input" placeholder="${esc(L('例如：妈、Grandma', 'e.g. Nana, Gran'))}" aria-label="${esc(L('别的称呼', 'Other nicknames'))}" />
+                  ${state.err.newMemberAliases ? `<div class="ax-err mt-1" role="alert">${esc(state.err.newMemberAliases)}</div>` : ''}
+                </div>
+                <p class="text-[11.5px]" style="color: var(--ink-muted);">${esc(L('加进来就能给 TA 分配任务，不需要 TA 注册。以后想让 TA 自己登录，再在 TA 那一行发邀请。', 'Once added they can be assigned tasks, no sign-up needed. To let them sign in later, send an invite from their row.'))}</p>
+                <div class="flex gap-2">
+                  <button type="submit" class="ax-solid px-4 ${isMobile ? 'min-h-[40px]' : 'py-1.5'} text-[12.5px] font-semibold">${esc(L('添加', 'Add'))}</button>
+                  <button type="button" data-action="add-cancel" class="ax-ghost px-3 ${isMobile ? 'min-h-[40px]' : 'py-1.5'} text-[12.5px]">${esc(L('取消', 'Cancel'))}</button>
+                </div>
+              </form>
+            ` : `
+              <button type="button" data-action="add-open" class="w-full rounded-xl ${isMobile ? 'min-h-[46px]' : 'py-3'} text-[13px] font-medium" style="border: 1.5px dashed var(--ink-muted); color: var(--ink-sub);">${esc(L('+ 添加成员', '+ Add a member'))}</button>
+            `}
+          </div>
+        </section>`;
+      const invitesBlock = `
+        <section>
+          <div class="flex items-baseline gap-2 mb-2.5">
+            <h2 class="font-serif-ed ${isMobile ? 'text-[17px]' : 'text-[19px]'}">${esc(L('等待使用的邀请', 'Pending invites'))}</h2>
+            <span class="font-mono-hw text-[10px] font-bold px-1.5 py-0.5 rounded" style="background: var(--settle-bg); color: var(--sun-color);">${live.length}</span>
+          </div>
+          ${live.length ? live.map(i => inviteTicket(i, isMobile)).join('') : `
+            <div class="p-4 rounded-xl text-center text-[12px]" style="border: 1px dashed var(--card-border); color: var(--ink-muted);">${esc(L('没有等待使用的邀请。想让没有账号的成员自己登录，在 TA 那一行点“邀请”。', 'No pending invites. To let a member without an account sign in, use Invite on their row.'))}</div>
+          `}
+        </section>`;
+      const accountBlock = `
+        <section class="pt-4 border-t" style="border-color: var(--card-border);">
+          <h2 class="font-serif-ed ${isMobile ? 'text-[17px]' : 'text-[19px]'} mb-2">${esc(L('我的账号', 'My account'))}</h2>
+          <div class="glass-slot rounded-xl ${isMobile ? 'px-3 py-3' : 'px-4 py-3.5'} space-y-3">
+            <div class="text-[13.5px]">@${esc(me.account ? me.account.user : '')} <span style="color: var(--ink-muted);">· ${esc(me.account ? me.account.email : '')}</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-[12.5px]" style="color: var(--ink-sub);">${esc(L('界面语言', 'Language'))}</span>
+              <div class="inline-flex p-0.5 rounded-md text-[12px]" style="border: 1px solid var(--card-border);">
+                <button type="button" data-action="set-lang" data-lang="zh" class="px-3 ${isMobile ? 'min-h-[36px]' : 'py-1'} rounded ${state.lang === 'zh' ? 'ax-badge-on' : ''}">中文</button>
+                <button type="button" data-action="set-lang" data-lang="en" class="px-3 ${isMobile ? 'min-h-[36px]' : 'py-1'} rounded ${state.lang === 'en' ? 'ax-badge-on' : ''}">English</button>
+              </div>
+            </div>
+            <button type="button" data-action="logout" class="ax-ghost w-full ${isMobile ? 'min-h-[44px]' : 'py-2'} text-[13px]">${esc(L('退出登录', 'Sign out'))}</button>
+          </div>
+        </section>`;
+      if (isMobile) return `<div class="space-y-5">${head}${membersBlock}${invitesBlock}${accountBlock}</div>`;
+      return `
+        <div class="space-y-6">
+          ${head}
+          <div class="grid grid-cols-12 gap-8 items-start">
+            <div class="col-span-7">${membersBlock}</div>
+            <div class="col-span-5 space-y-6">${invitesBlock}${accountBlock}</div>
+          </div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 整页
+    // =========================================================================
+    function renderScreen(isMobile) {
+      const s = state.screen;
+      if (s === 'login') return renderLogin(isMobile);
+      if (s === 'register') return renderRegister(isMobile);
+      if (s === 'forgot') return renderForgot(isMobile);
+      if (s === 'fork') return renderFork(isMobile);
+      if (s === 'invite') return renderInvite(isMobile);
+      return renderFamily(isMobile);
+    }
+    function renderDesktop() {
+      const wide = state.screen === 'family';
+      return `
+        <main class="flex-1 w-full ${wide ? 'max-w-[980px]' : 'max-w-[460px]'} mx-auto px-6 ${wide ? 'pt-10 pb-16' : 'pt-12 pb-16'}">
+          ${renderScreen(false)}
+        </main>`;
+    }
+    function renderMobile() {
+      return `
+        <div class="flex-1 flex flex-col items-center justify-center py-5 px-4 gap-3">
+          <div class="pwa-shell">
+            <div class="h-[42px] px-6 flex items-center justify-between flex-shrink-0 z-30 select-none" style="background: var(--room-top); color: var(--ink-main);">
+              <span class="font-mono-hw text-[12px] font-semibold">09:21</span>
+              <span class="w-[88px] h-[22px] rounded-full bg-black/90"></span>
+              <div class="flex items-center gap-1.5 font-mono-hw text-[10.5px] font-semibold"><span>5G</span><span>92%</span></div>
+            </div>
+            <div data-keep="page" class="flex-1 overflow-y-auto px-4 pt-3 pb-8 no-scrollbar">
+              ${renderScreen(true)}
+            </div>
+            ${state.simKeyboard ? `
+              <div class="sim-kb h-[286px] flex-shrink-0 flex items-center justify-center font-mono-hw text-[11px]" style="color: var(--ink-muted);">${esc(L('软键盘（模拟）', 'soft keyboard (simulated)'))}</div>
+            ` : `
+              <div class="h-[22px] flex-shrink-0 flex items-center justify-center"><span class="w-[120px] h-[4px] rounded-full" style="background:${state.tod === 'night' ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.22)'};"></span></div>
+            `}
+          </div>
+          <div class="font-mono-hw text-[10.5px] text-center" style="color: ${state.tod === 'night' ? '#8B90A8' : '#6B6B66'};">${esc(L('390px 视口 · 16px 输入框防缩放 · 36px 以上触控高度', '390px viewport · 16px inputs · 36px+ touch targets'))}</div>
+        </div>`;
+    }
+    function render() {
+      document.documentElement.setAttribute('data-tod', state.tod);
+      document.documentElement.setAttribute('data-vp', state.vp);
+      document.documentElement.setAttribute('lang', state.lang === 'zh' ? 'zh-CN' : 'en');
+      const meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', THEME_COLORS[state.tod] || '#EED4BF');
+      const keep = {};
+      document.querySelectorAll('[data-keep]').forEach(el => { keep[el.getAttribute('data-keep')] = [el.scrollLeft, el.scrollTop]; });
+      const pageChanged = state.animate;
+      document.getElementById('app').innerHTML = renderTopBar() + (state.vp === 'desktop' ? renderDesktop() : renderMobile());
+      document.querySelectorAll('[data-keep]').forEach(el => {
+        const k = keep[el.getAttribute('data-keep')];
+        if (k && !(pageChanged && el.getAttribute('data-keep') === 'page')) { el.scrollLeft = k[0]; el.scrollTop = k[1]; }
+      });
+      state.animate = false;
+      if (state.focusField) {
+        const inp = document.querySelector(`[data-f="${state.focusField}"]`);
+        state.focusField = null;
+        if (inp) { inp.focus(); if (inp.scrollIntoView) inp.scrollIntoView({ block: 'center' }); }
+      }
+    }
+
+    // =========================================================================
+    // 事件
+    // =========================================================================
+    // 打字只写进 state，不重绘（重绘会丢光标）
+    document.addEventListener('input', (e) => {
+      const k = e.target.getAttribute && e.target.getAttribute('data-f');
+      if (k) state.f[k] = e.target.value;
+    });
+    document.addEventListener('focusin', (e) => {
+      if (state.vp === 'mobile' && state.simKeyboard && e.target.matches && e.target.matches('input') && e.target.scrollIntoView) e.target.scrollIntoView({ block: 'center' });
+    });
+
+    document.addEventListener('submit', (e) => {
+      const form = e.target.getAttribute('data-form');
+      if (!form) return;
+      e.preventDefault();
+      const id = e.target.getAttribute('data-id');
+      if (form === 'login') return submitLogin();
+      if (form === 'register') return submitRegister();
+      if (form === 'forgot') {
+        state.err = {};
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.f.resetEmail.trim())) { state.err.resetEmail = L('邮箱格式不对', 'That does not look like an email address'); state.focusField = 'resetEmail'; return redraw(); }
+        // 不说明这个邮箱有没有注册过
+        state.forgotStep = 'sent'; return redraw();
+      }
+      if (form === 'reset') {
+        state.err = {};
+        if (state.f.newPw.length < PW_MIN) { state.err.newPw = L(`密码至少 ${PW_MIN} 位`, `Use at least ${PW_MIN} characters`); state.focusField = 'newPw'; return redraw(); }
+        state.f.newPw = ''; state.forgotStep = 'done'; return redraw();
+      }
+      if (form === 'create') return submitCreate();
+      if (form === 'join') return submitJoin();
+      if (form === 'rename') {
+        const m = getMember(id), v = state.f.rename.trim();
+        state.err = {};
+        if (!v) state.err.rename = L('名字不能空着', 'The name cannot be empty');
+        else if (labelTaken(v, id)) state.err.rename = L(`“${v}”已经是家里某个人的名字或称呼了`, `"${v}" is already someone's name or nickname`);
+        if (state.err.rename) { state.focusField = 'rename'; return redraw(); }
+        if (m && m.name !== v) { m.name = v; showToast(L(`名字改成了 ${v}`, `Renamed to ${v}`)); }
+        return redraw();
+      }
+      if (form === 'alias') {
+        const m = getMember(id), v = state.f.newAlias.trim();
+        state.err = {};
+        if (!v) { state.focusField = 'newAlias'; return redraw(); }
+        if (m && m.name.toLowerCase() === v.toLowerCase()) state.err.newAlias = L('这就是 TA 的名字，不用再加', 'That is already their name');
+        else if (labelTaken(v, null)) state.err.newAlias = L(`“${v}”已经是家里某个人的名字或称呼了`, `"${v}" is already someone's name or nickname`);
+        if (state.err.newAlias) { state.focusField = 'newAlias'; return redraw(); }
+        m.aliases.push(v); state.f.newAlias = ''; state.focusField = 'newAlias';
+        return redraw();
+      }
+      if (form === 'add-member') {
+        const v = state.f.newMember.trim();
+        const al = state.f.newMemberAliases.split(/[,，、]/).map(x => x.trim()).filter(Boolean);
+        state.err = {};
+        if (!v) state.err.newMember = L('填一个名字', 'Enter a name');
+        else if (labelTaken(v, null)) state.err.newMember = L(`“${v}”已经是家里某个人的名字或称呼了`, `"${v}" is already someone's name or nickname`);
+        const lower = al.map(x => x.toLowerCase());
+        const clash = al.find((x, i) => labelTaken(x, null) || x.toLowerCase() === v.toLowerCase() || lower.indexOf(x.toLowerCase()) !== i);
+        if (clash) state.err.newMemberAliases = L(`“${clash}”重复了`, `"${clash}" is a duplicate`);
+        if (Object.keys(state.err).length) { state.focusField = state.err.newMember ? 'newMember' : 'newMemberAliases'; return redraw(); }
+        const dots = ['#7C5CBF', '#B7791F', '#0F766E', '#BE185D'];
+        state.members.push({ id: 'm' + Date.now(), name: v, dot: dots[state.members.length % dots.length], admin: false, account: null, aliases: al, open: 0, priv: 0 });
+        state.f.newMember = ''; state.f.newMemberAliases = ''; state.addOpen = false;
+        showToast(L(`已添加 ${v}，现在可以给 TA 分配任务了`, `${v} added. You can assign tasks to them now`));
+        return redraw();
+      }
+      if (form === 'fam-rename') {
+        const v = state.f.famRename.trim();
+        state.err = {};
+        if (!v) { state.err.famRename = L('名字不能空着', 'The name cannot be empty'); state.focusField = 'famRename'; return redraw(); }
+        state.famName = v; state.famRenameOpen = false;
+        return redraw();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-action]');
+      if (!el) return;
+      const act = el.getAttribute('data-action');
+      const id = el.getAttribute('data-id');
+
+      if (act === 'go') return go(el.getAttribute('data-screen'));
+      if (act === 'set-vp') { state.vp = el.getAttribute('data-vp'); state.simKeyboard = false; return redraw(); }
+      if (act === 'set-tod') {
+        const v = el.getAttribute('data-tod');
+        if (v === 'auto') { state.todAuto = true; state.tod = todForNow(); } else { state.todAuto = false; state.tod = v; }
+        return redraw();
+      }
+      if (act === 'toggle-lang') { state.lang = state.lang === 'zh' ? 'en' : 'zh'; state.err = {}; return redraw(); }
+      if (act === 'set-lang') { state.lang = el.getAttribute('data-lang'); state.err = {}; return redraw(); }
+      if (act === 'toggle-kb') { state.simKeyboard = !state.simKeyboard; return redraw(); }
+      if (act === 'reset-all') {
+        Object.assign(state, { simLogin: 'ok', simRegister: 'ok', simInvite: 'valid', fromInvite: false, forgotStep: 'ask', f: emptyForm(), err: {}, me: 'kai', famName: null,
+          members: initialMembers(), invites: initialInvites(), openMember: null, confirmDelete: null, addOpen: false, famRenameOpen: false, joinFound: null, pendingInvite: null, simKeyboard: false, todAuto: true, tod: todForNow(), animate: true });
+        showToast(L('已重置', 'Reset'));
+        return redraw();
+      }
+      if (act === 'cycle-login') { state.simLogin = state.simLogin === 'ok' ? 'fail' : 'ok'; state.err = {}; return redraw(); }
+      if (act === 'cycle-register') { state.simRegister = state.simRegister === 'ok' ? 'taken' : 'ok'; state.err = {}; return redraw(); }
+      if (act === 'toggle-from-invite') { state.fromInvite = !state.fromInvite; state.err = {}; return redraw(); }
+      if (act === 'cycle-invite') { state.simInvite = ({ valid: 'expired', expired: 'infamily', infamily: 'valid' })[state.simInvite]; state.animate = true; return redraw(); }
+      if (act === 'cycle-me') {
+        const acc = state.members.filter(m => m.account);
+        const i = acc.findIndex(m => m.id === state.me);
+        state.me = acc[(i + 1) % acc.length].id; state.openMember = null; state.confirmDelete = null;
+        return redraw();
+      }
+
+      if (act === 'guest') { showToast(L('进入体验模式 → 主页（示例家庭）', 'Entering the demo → home screen (sample household)')); return; }
+      if (act === 'logout') { showToast(L('已退出登录', 'Signed out')); state.f = emptyForm(); return go('login'); }
+      if (act === 'forgot-open-link') { state.forgotStep = 'reset'; state.animate = true; return redraw(); }
+      if (act === 'forgot-back') { state.forgotStep = 'ask'; return redraw(); }
+      if (act === 'invite-register') { state.fromInvite = true; return go('register'); }
+      if (act === 'invite-login') { state.pendingInvite = liveInvites()[0] || null; return go('login'); }
+      if (act === 'join-cancel') { state.joinFound = null; state.f.code = ''; return redraw(); }
+      if (act === 'join-confirm') { if (state.joinFound) joinWith(state.joinFound, state.f.user.trim(), state.f.email.trim()); return; }
+
+      if (act === 'open-member') {
+        state.openMember = state.openMember === id ? null : id;
+        state.confirmDelete = null; state.err = {}; state.f.newAlias = '';
+        const m = getMember(id); state.f.rename = m ? m.name : '';
+        return redraw();
+      }
+      if (act === 'del-alias') { const m = getMember(id); if (m) m.aliases = m.aliases.filter(a => a !== el.getAttribute('data-alias')); return redraw(); }
+      if (act === 'invite-member') {
+        const m = getMember(id);
+        if (m && !inviteFor(id)) { state.invites.unshift({ code: newCode(), member: id, by: state.me, daysLeft: INVITE_DAYS, expired: false }); showToast(L(`给 ${m.name} 的邀请已生成，把链接发给 TA`, `Invite for ${m.name} created. Send them the link`)); }
+        return redraw();
+      }
+      if (act === 'copy-invite') { showToast(L('邀请链接已复制', 'Invite link copied')); return; }
+      if (act === 'revoke-invite') { state.invites = state.invites.filter(i => i.code !== el.getAttribute('data-code')); showToast(L('邀请已撤销', 'Invite revoked')); return redraw(); }
+      if (act === 'delete-ask') { state.confirmDelete = id; return redraw(); }
+      if (act === 'delete-cancel') { state.confirmDelete = null; return redraw(); }
+      if (act === 'delete-confirm') {
+        const m = getMember(id);
+        if (m && isAdmin() && id !== state.me) {
+          state.members = state.members.filter(x => x.id !== id);
+          state.invites = state.invites.filter(i => i.member !== id);
+          state.openMember = null; state.confirmDelete = null;
+          showToast(L(`已删除 ${m.name}，${m.open} 条任务现在没有负责人`, `${m.name} deleted. ${m.open} tasks are now unassigned`));
+        }
+        return redraw();
+      }
+      if (act === 'add-open') { state.addOpen = true; state.err = {}; state.focusField = 'newMember'; return redraw(); }
+      if (act === 'add-cancel') { state.addOpen = false; state.err = {}; state.f.newMember = ''; state.f.newMemberAliases = ''; return redraw(); }
+      if (act === 'fam-rename-open') { state.famRenameOpen = true; state.f.famRename = famName(); state.focusField = 'famRename'; return redraw(); }
+      if (act === 'fam-rename-cancel') { state.famRenameOpen = false; state.err = {}; return redraw(); }
+    });
+
+    // 页面开着跨过时间点时自动换配色
+    setInterval(() => {
+      if (!state.todAuto) return;
+      const t = todForNow();
+      if (t !== state.tod) { state.tod = t; redraw(); }
+    }, 30000);
+
+    // 可以用 #login、#family 这样的地址直接打开某一页（主页上的“家庭”入口用的就是 #family）
+    const hash = (location.hash || '').replace('#', '');
+    if (SCREENS.some(x => x.id === hash)) state.screen = hash;
+    render();
+  </script>
+</body>
+</html>
