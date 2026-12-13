@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-tod="dusk" data-finish="ceramic" data-dock="bottom" data-vp="mobile">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="meta-theme-color" content="#EED4BF" />
+  <title>HomeTask HT-01 Chrono — Home v2 (Desktop & Mobile PWA Preview)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
+
+    /* =========================================================================
+       CIRCADIAN LIGHTING (High-Contrast Calibrated >= 4.5:1)
+       ========================================================================= */
+    :root,
+    [data-tod="morning"] {
+      --room-top: #DCEAF5;
+      --room-bg: linear-gradient(180deg, #DCEAF5 0%, #EEF4F9 50%, #F3F4F2 100%);
+      --ink-main: #121B24;
+      --ink-sub: #3A4B5C;
+      --ink-muted: #5A6B7C;
+      --card-bg: rgba(255, 255, 255, 0.80);
+      --card-border: rgba(18, 27, 36, 0.11);
+      --axis-line: rgba(37, 99, 166, 0.34);
+      --sun-color: #2563A6;
+      --sun-glow: rgba(37, 99, 166, 0.25);
+      --oled-accent: #5EEAD4;
+      --settle-bg: rgba(37, 99, 166, 0.16);
+    }
+
+    [data-tod="noon"] {
+      --room-top: #F5F0E4;
+      --room-bg: linear-gradient(180deg, #F5F0E4 0%, #FAF8F2 55%, #F2EEE4 100%);
+      --ink-main: #1A1713;
+      --ink-sub: #474036;
+      --ink-muted: #696054;
+      --card-bg: rgba(255, 253, 248, 0.86);
+      --card-border: rgba(26, 23, 19, 0.11);
+      --axis-line: rgba(168, 114, 38, 0.36);
+      --sun-color: #C47A12;
+      --sun-glow: rgba(196, 122, 18, 0.25);
+      --oled-accent: #6EE7B7;
+      --settle-bg: rgba(196, 122, 18, 0.16);
+    }
+
+    [data-tod="dusk"] {
+      --room-top: #EED4BF;
+      --room-bg: linear-gradient(180deg, #EED4BF 0%, #F7E8DB 50%, #F3EBE2 100%);
+      --ink-main: #21150F;
+      --ink-sub: #543C2F;
+      --ink-muted: #705344;
+      --card-bg: rgba(255, 251, 247, 0.84);
+      --card-border: rgba(33, 21, 15, 0.12);
+      --axis-line: rgba(196, 78, 32, 0.36);
+      --sun-color: #D14A1E;
+      --sun-glow: rgba(209, 74, 30, 0.26);
+      --oled-accent: #FDBA74;
+      --settle-bg: rgba(209, 74, 30, 0.17);
+    }
+
+    [data-tod="night"] {
+      --room-top: #12141D;
+      --room-bg: linear-gradient(180deg, #12141D 0%, #181B26 55%, #141720 100%);
+      --ink-main: #F2EFE9;
+      --ink-sub: #B8BCD0;
+      --ink-muted: #8B90A8;
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.11);
+      --axis-line: rgba(245, 166, 82, 0.32);
+      --sun-color: #F5A652;
+      --sun-glow: rgba(245, 166, 82, 0.25);
+      --oled-accent: #FBBF24;
+      --settle-bg: rgba(245, 166, 82, 0.22);
+    }
+
+    /* =========================================================================
+       2 HARDWARE FINISHES (Ceramic & Titanium)
+       ========================================================================= */
+    [data-finish="ceramic"] {
+      --hw-top: #EFE8DC; --hw-bot: #DFD4C2; --hw-border: #C2B39C;
+      --hw-spec: rgba(255,252,245,0.94); --hw-ink: #292018; --hw-sub: #665645;
+      --key-top: #FAF6EE; --key-bot: #E8DEC9; --key-edge: #B3A288;
+      --accent-top: #D95B38; --accent-bot: #B84222; --accent-edge: #7A2811;
+    }
+    [data-finish="ceramic"][data-tod="night"] {
+      --hw-top: #302A26; --hw-bot: #24201D; --hw-border: #463E38;
+      --hw-spec: rgba(255,244,230,0.08); --hw-ink: #F3ECE3; --hw-sub: #B0A396;
+      --key-top: #3E3631; --key-bot: #2E2824; --key-edge: #191513;
+    }
+
+    [data-finish="titanium"] {
+      --hw-top: #23262E; --hw-bot: #1A1D24; --hw-border: #353A47;
+      --hw-spec: rgba(255,255,255,0.10); --hw-ink: #F4F5F7; --hw-sub: #9CA3B5;
+      --key-top: #323744; --key-bot: #252933; --key-edge: #111318;
+      --accent-top: #F25A2B; --accent-bot: #D93F12; --accent-edge: #8C2305;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      background: var(--room-bg); color: var(--ink-main);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background 400ms ease, color 250ms ease;
+    }
+    /* Neutral studio desk backdrop when inspecting Mobile 390px PWA frame */
+    [data-vp="mobile"] body {
+      background: #E8E6E1;
+    }
+    [data-vp="mobile"][data-tod="night"] body {
+      background: #0B0D13;
+    }
+
+    .font-mono-hw { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; }
+    .font-serif-ed { font-family: "Newsreader", Georgia, "Songti SC", serif; }
+
+    .hw-body {
+      background: linear-gradient(180deg, var(--hw-top) 0%, var(--hw-bot) 100%);
+      border: 1px solid var(--hw-border);
+      box-shadow: inset 0 1px 0 var(--hw-spec), inset 0 -2px 0 rgba(0,0,0,0.09), 0 22px 46px -14px rgba(15,18,24,0.32);
+      color: var(--hw-ink);
+      position: relative;
+      transition: padding 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hw-screw {
+      width: 6px; height: 6px; border-radius: 9999px;
+      background: rgba(0,0,0,0.16);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.35), 0 1px 0 var(--hw-spec);
+      position: absolute;
+    }
+
+    .hw-oled {
+      background-color: #101312;
+      background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 4px 4px;
+      border: 1.5px solid #080A09;
+      box-shadow: inset 0 3px 10px rgba(0,0,0,0.85), 0 1px 0 var(--hw-spec);
+    }
+
+    .hw-btn-accent {
+      background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent-bot) 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 0 var(--accent-edge), 0 5px 10px rgba(0,0,0,0.22);
+      transition: transform 80ms ease, box-shadow 80ms ease;
+    }
+    .hw-btn-accent:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-edge); }
+
+    .hw-btn-key {
+      background: linear-gradient(180deg, var(--key-top) 0%, var(--key-bot) 100%);
+      box-shadow: inset 0 1px 0 var(--hw-spec), 0 2.5px 0 var(--key-edge), 0 3px 6px rgba(0,0,0,0.12);
+      color: var(--hw-ink);
+      transition: transform 80ms ease, box-shadow 80ms ease;
+    }
+    .hw-btn-key:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 var(--key-edge); }
+
+    .hw-slot {
+      height: 8px; border-radius: 9999px;
+      background: linear-gradient(180deg, #0A0A09 0%, #262522 100%);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.9), 0 1px 0 var(--hw-spec);
+    }
+
+    /* =========================================================================
+       DETACHED OVERLAY THERMAL RECEIPT (Zero Layout Shift!)
+       ========================================================================= */
+    .receipt-mask-down { overflow: hidden; padding-bottom: 24px; pointer-events: none; }
+    .receipt-mask-up   { overflow: hidden; padding-top: 24px; pointer-events: none; }
+
+    .receipt-paper {
+      background: linear-gradient(180deg, #F6F3EC 0%, #FDFCF8 10%, #FAF8F2 100%);
+      color: #1A1916;
+      box-shadow: 0 26px 52px -12px rgba(15, 18, 24, 0.38), 0 10px 20px -8px rgba(15, 18, 24, 0.18);
+      position: relative;
+      pointer-events: auto;
+    }
+    .receipt-serrated-bottom::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
+      background:
+        linear-gradient(135deg, #FAF8F2 50%, transparent 50%) 0 0 / 11px 11px repeat-x,
+        linear-gradient(225deg, #FAF8F2 50%, transparent 50%) 0 0 / 11px 11px repeat-x;
+    }
+    .receipt-serrated-top::before {
+      content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px;
+      background:
+        linear-gradient(315deg, #F6F3EC 50%, transparent 50%) 0 0 / 11px 11px repeat-x,
+        linear-gradient(45deg, #F6F3EC 50%, transparent 50%) 0 0 / 11px 11px repeat-x;
+    }
+
+    @keyframes feedDown {
+      0%   { transform: translateY(-96%); }
+      22%  { transform: translateY(-72%); }
+      28%  { transform: translateY(-70%); }
+      52%  { transform: translateY(-42%); }
+      58%  { transform: translateY(-39%); }
+      82%  { transform: translateY(-14%); }
+      100% { transform: translateY(0%); }
+    }
+    .anim-feed-down { animation: feedDown 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+
+    @keyframes feedUp {
+      0%   { transform: translateY(96%); }
+      22%  { transform: translateY(72%); }
+      28%  { transform: translateY(69%); }
+      52%  { transform: translateY(42%); }
+      58%  { transform: translateY(39%); }
+      82%  { transform: translateY(14%); }
+      100% { transform: translateY(0%); }
+    }
+    .anim-feed-up { animation: feedUp 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+
+    @keyframes tearOffDown {
+      0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+      38%  { opacity: 0.92; transform: translateY(14px) rotate(-2.2deg); }
+      100% { opacity: 0; transform: translateY(46px) rotate(-5deg); }
+    }
+    .anim-tearing-down { animation: tearOffDown 260ms ease-in forwards; pointer-events: none; }
+
+    @keyframes tearOffUp {
+      0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+      38%  { opacity: 0.92; transform: translateY(-16px) rotate(2.2deg); }
+      100% { opacity: 0; transform: translateY(-48px) rotate(5deg); }
+    }
+    .anim-tearing-up { animation: tearOffUp 260ms ease-in forwards; pointer-events: none; }
+
+    @keyframes taskReveal {
+      0%   { max-height: 0; opacity: 0; transform: translateY(-6px); padding-top: 0; padding-bottom: 0; margin-bottom: -8px; background-color: var(--settle-bg); }
+      45%  { max-height: 92px; opacity: 1; transform: translateY(0); padding-top: 12px; padding-bottom: 12px; margin-bottom: 0; background-color: var(--settle-bg); }
+      100% { max-height: 92px; opacity: 1; transform: translateY(0); padding-top: 12px; padding-bottom: 12px; margin-bottom: 0; background-color: var(--card-bg); }
+    }
+    .task-landed { overflow: hidden; animation: taskReveal 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes poolReveal {
+      0%   { opacity: 0; transform: scale(0.96) translateY(-6px); }
+      40%  { opacity: 1; transform: scale(1) translateY(0); box-shadow: 0 0 0 3px var(--sun-glow); }
+      100% { opacity: 1; transform: scale(1) translateY(0); box-shadow: 0 0 0 0 transparent; }
+    }
+    .pool-landed { animation: poolReveal 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .receipt-chip {
+      border: 1px solid #C9C3B4; background: #F1EEE5; color: #2B2924;
+      border-radius: 4px;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+    .receipt-chip:hover { border-color: #1A1916; background: #E7E3D7; }
+
+    .receipt-chip-hold {
+      border: 1.5px dashed #DC3E14; background: #FFF1EC; color: #C9320A;
+      border-radius: 4px; font-weight: 700;
+    }
+    .receipt-chip-hold:hover { background: #FFE3D9; }
+
+    .stamp-pass {
+      border: 1.5px solid #1E6B42; color: #1E6B42; background: rgba(30,107,66,0.07);
+      transform: rotate(-2.5deg); letter-spacing: 0.08em;
+    }
+    .stamp-hold {
+      border: 1.5px dashed #DC3E14; color: #DC3E14; background: rgba(220,62,20,0.08);
+      transform: rotate(2deg); letter-spacing: 0.06em;
+    }
+
+    .axis-ruler {
+      background-image: repeating-linear-gradient(180deg, var(--axis-line) 0px, var(--axis-line) 1px, transparent 1px, transparent 12px);
+    }
+
+    .glass-slot {
+      background: var(--card-bg); border: 1px solid var(--card-border); backdrop-filter: blur(10px);
+    }
+
+    .safe-bottom-dock { bottom: max(12px, env(safe-area-inset-bottom)); }
+
+    /* Clean Architectural 390px PWA Viewport Shell (No tacky phone artwork) */
+    .pwa-shell {
+      width: 390px;
+      height: min(790px, calc(100vh - 108px));
+      border-radius: 36px;
+      background: var(--room-bg);
+      border: 1.5px solid rgba(0,0,0,0.16);
+      box-shadow: 0 32px 70px -20px rgba(15, 18, 24, 0.35), 0 0 0 8px rgba(255,255,255,0.45);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    [data-tod="night"] .pwa-shell {
+      border-color: rgba(255,255,255,0.14);
+      box-shadow: 0 32px 70px -20px rgba(0, 0, 0, 0.72), 0 0 0 8px rgba(255,255,255,0.05);
+    }
+
+    body.is-scrolled .top-dock-compact-pad { padding-top: 10px !important; padding-bottom: 10px !important; }
+    body.is-scrolled .top-dock-hide-scroll { display: none !important; }
+    body.is-scrolled .top-dock-slot-compact { margin-top: 8px !important; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* =========================================================================
+       V2 ADDITIONS — 以上所有样式与原型逐字相同，以下只新增，不改动原有规则
+       小票上的新元素用纸的固定色；日光轴上的新元素用随时段变化的变量
+       ========================================================================= */
+    :root { --alert: #B02E0A; }
+    [data-tod="night"] { --alert: #FF8A62; }
+
+    /* 小票：第三种章（只提示、不拦截）、选中态、选择面板、可改标题、完成候选 */
+    .stamp-note {
+      border: 1.5px dashed #7D786E; color: #5F5A50; background: rgba(125,120,110,0.08);
+      transform: rotate(-1.5deg); letter-spacing: 0.06em;
+    }
+    .receipt-chip.chip-on, .pk-opt.chip-on { background: #1A1916; color: #FAF8F2; border-color: #1A1916; }
+    .pk-panel { background: #ECE8DD; }
+    .pk-opt { background: #FFFFFF; border: 1px solid #BDB7A8; color: #181714; }
+    .pk-opt:hover { border-color: #000000; }
+    .receipt-paper input { color-scheme: light; }
+    .slip-title { background: transparent; border: 0; border-bottom: 1px dashed #CFC9BC; border-radius: 0; padding: 0 0 1px; }
+    .slip-title:hover { border-bottom-color: #8A857A; }
+    .slip-title:focus { outline: none; border-bottom: 1px solid #1A1916; }
+    .cand { background: rgba(255,255,255,0.8); border: 1px dashed #CFC9BC; }
+    .cand-on { background: #FFFFFF; border: 1px solid #1A1916; }
+
+    /* 机器等待：纸不出来。屏幕上的文字原样留着，上面浮一层点阵（见脚本里的 drawMatrix）；“出票”键变成“取消” */
+    .oled-waiting { position: relative; overflow: hidden; }
+    .wait-matrix { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+
+    /* 日光轴：可改字段、选择面板、标题输入 */
+    .axis-chip {
+      border: 1px solid var(--card-border); background: var(--card-bg); color: var(--ink-main);
+      border-radius: 4px; transition: border-color 120ms ease;
+    }
+    .axis-chip:hover { border-color: var(--ink-muted); }
+    .axis-chip.chip-on { background: var(--ink-main); color: var(--room-top); border-color: var(--ink-main); }
+    .axis-picker { background: rgba(128,128,128,0.12); }
+    [data-tod="night"] .axis-picker input { color-scheme: dark; }
+    .axis-title { background: transparent; border: 0; border-bottom: 1px dashed var(--ink-muted); border-radius: 0; color: var(--ink-main); padding: 0 0 2px; }
+    .axis-title:focus { outline: none; border-bottom-style: solid; }
+
+    /* 日期条：今天起 14 天，下面一条横向刻度呼应竖向日光轴 */
+    .day-cell {
+      background: var(--card-bg); border: 1px solid var(--card-border); color: var(--ink-sub);
+      transition: border-color 120ms ease, background-color 160ms ease;
+    }
+    .day-cell:hover { border-color: var(--ink-muted); }
+    .day-cell-on, .day-cell-on:hover { background: var(--ink-main); border-color: var(--ink-main); color: var(--room-top); }
+    .strip-ruler {
+      background-image: repeating-linear-gradient(90deg, var(--axis-line) 0px, var(--axis-line) 1px, transparent 1px, transparent 12px);
+    }
+    @keyframes stripPulse {
+      0%   { box-shadow: 0 0 0 0 var(--sun-glow); }
+      35%  { box-shadow: 0 0 0 4px var(--sun-glow); }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+    .strip-landed { animation: stripPulse 1.2s ease-out; }
+
+    /* 系统开了“减少动态效果”时：出纸、撕下、入库的动画都不放（等待的点阵在脚本里另有判断） */
+    @media (prefers-reduced-motion: reduce) {
+      .anim-feed-down, .anim-feed-up, .anim-tearing-down, .anim-tearing-up, .task-landed, .pool-landed, .strip-landed { animation: none; }
+    }
+  </style>
+</head>
+<body class="flex flex-col">
+  <div id="app" class="flex-1 flex flex-col"></div>
+  <div id="toast-root" class="fixed left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all"></div>
+
+  <script>
+
+    const THEME_COLORS = { morning: '#DCEAF5', noon: '#F5F0E4', dusk: '#EED4BF', night: '#12141D' };
+
+    // account:false = 家庭成员但没有登录账号（例如孩子）：可以被分配任务，家人可替他勾完成，但不能有私有任务
+    const MEMBERS = [
+      { id: 'kai', name: 'Kai', dot: '#475569', account: true },
+      { id: 'mia', name: 'Mia', dot: '#D95B38', account: true },
+      { id: 'leo', name: 'Leo', dot: '#2E7D57', account: false }
+    ];
+
+    const TOD_OPTS = [
+      { id: 'morning', zh: '清晨', en: 'AM' },
+      { id: 'noon',    zh: '午后', en: 'Noon' },
+      { id: 'dusk',    zh: '黄昏', en: 'Dusk' },
+      { id: 'night',   zh: '深夜', en: 'Night' }
+    ];
+
+    // 单日视图的三个时段：精确时间按钟点归入（<12 上午，12–18 下午，>=18 晚上）
+    const PERIODS = [
+      { id: 'am',  zh: '上午', en: 'Morning',   hr: '00–12' },
+      { id: 'pm',  zh: '下午', en: 'Afternoon', hr: '12–18' },
+      { id: 'eve', zh: '晚上', en: 'Evening',   hr: '18–24' }
+    ];
+
+    // 配色按本地时间自动切换：清晨 05:00–11:59，午后 12:00–16:59，黄昏 17:00–20:59，深夜 21:00–04:59（设计规范 §2.1）
+    function todForNow() {
+      const h = new Date().getHours();
+      return h >= 5 && h < 12 ? 'morning' : (h < 17 && h >= 12 ? 'noon' : (h >= 17 && h < 21 ? 'dusk' : 'night'));
+    }
+
+    const MAXLEN = 500;   // 单次输入字符数上限（占位，实测后再定）
+    const STRIP_DAYS = 14; // 日期条显示今天起多少天；再往后的任务在“更晚”里
+    const QUOTA = 10;     // 体验模式每天出票次数上限
+
+    // =========================================================================
+    // DATE MODEL: off = 相对今天的天数（null = 待定）; time = 'HH:MM' | 'am' | 'pm' | 'eve' | null
+    // =========================================================================
+    const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
+    const WD_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const WD_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MON_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+    function dateOf(off) { const d = new Date(TODAY); d.setDate(d.getDate() + off); return d; }
+    function isoOf(off) { const d = dateOf(off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+    function offOfIso(iso) { const p = iso.split('-').map(Number); return Math.round((new Date(p[0], p[1] - 1, p[2]) - TODAY) / 86400000); }
+    function nextWd(wd, from) { let off = from; while (dateOf(off).getDay() !== wd) off++; return off; }
+    function nextWeekOff(wd) { const toMon = ((8 - TODAY.getDay()) % 7) || 7; return toMon + ((wd + 6) % 7); }
+    function isExact(t) { return typeof t === 'string' && /^\d\d:\d\d$/.test(t); }
+    function mins(t) { return (+t.slice(0, 2)) * 60 + (+t.slice(3, 5)); }
+    function periodOf(t) { if (!t) return 'any'; if (!isExact(t)) return t; const h = +t.slice(0, 2); return h < 12 ? 'am' : (h < 18 ? 'pm' : 'eve'); }
+    function nextOccurrence(r, startOff) {
+      let off = startOff;
+      for (let i = 0; i < 400; i++, off++) {
+        const d = dateOf(off);
+        if (r.kind === 'daily') return off;
+        if (r.kind === 'weekly' && r.days.includes(d.getDay())) return off;
+        if (r.kind === 'monthly' && d.getDate() === Math.min(r.day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())) return off;   // 短月份落在月末
+      }
+      return startOff;
+    }
+    function alignDate(o) { if (o.repeat) o.off = nextOccurrence(o.repeat, o.off === null ? 0 : Math.max(o.off, 0)); }
+    // 改日期的唯一入口：重复任务必须有日期，并且日期会对齐到规则里的下一次
+    function setDate(o, off) {
+      if (off === null && o.repeat) { showToast(L('重复任务必须有日期；要放进待定，先改成“不重复”', 'A repeating task needs a date — set it to Once before removing the date')); return; }
+      o.off = off;
+      if (off === null) o.time = null;
+      else if (o.repeat && off >= 0) {
+        alignDate(o);
+        if (o.off !== off) { alignedJustNow = true; showToast(L(`按“${fmtRepeat(o.repeat)}”对齐到 ${fmtDay(o.off)}`, `Aligned to ${fmtDay(o.off)} to match "${fmtRepeat(o.repeat)}"`)); }
+      }
+    }
+
+    // 已入库的任务改了日期后如果不在当前这一格里了，说一声放到哪了（否则它只是从眼前消失）
+    let alignedJustNow = false;
+    function noteMoved(o) {
+      const aligned = alignedJustNow; alignedJustNow = false;
+      if (!state.tasks.includes(o) || o.off === null) return;
+      const inView = state.selDay === STRIP_DAYS ? o.off >= STRIP_DAYS : o.off === state.selDay;
+      if (inView) return;
+      state.landedDays = [o.off];
+      setTimeout(() => { state.landedDays = []; }, 1350);
+      if (!aligned) showToast(L(`已放到 ${fmtDay(o.off)}`, `Moved to ${fmtDay(o.off)}`));   // 对齐提示里已经写了新日期和原因
+    }
+
+    function getInitialTasks() {
+      const wd = TODAY.getDay(), dd = TODAY.getDate();
+      const T = (id, zh, en, off, time, who, x) => Object.assign({ id, zh, en, off, time, who, done: false, private: false, owner: 'kai', repeat: null }, x || {});
+      return [
+        T('t1', '确认家庭宽带自动续费套餐', 'Confirm home internet renewal', -1, '09:30', 'kai'),
+        T('t11', '倒垃圾', 'Take out the trash', 0, null, 'kai', { repeat: { kind: 'daily' } }),
+        T('t2', '给阳台绿植补水并修剪枯叶', 'Water balcony plants', 0, '10:00', 'leo', { repeat: { kind: 'weekly', days: [wd] } }),
+        T('t3', '更换厨房净水壶滤芯', 'Replace kitchen water filter', 0, 'pm', null),
+        T('t13', '预约年度体检', 'Book annual check-up', 0, '15:00', 'mia', { private: true, owner: 'mia' }),
+        T('t4', '核对本月水电燃气账单', 'Review monthly utility bills', 0, '16:00', 'kai', { repeat: { kind: 'monthly', day: dd } }),
+        T('t5', '下班顺路去取干洗衣服', 'Pick up dry cleaning', 0, '18:00', 'mia'),
+        T('t14', '去驿站取快递', 'Pick up parcel at the depot', 0, 'eve', 'kai'),
+        T('t6', '准备明天早餐的燕麦与水果', 'Prep oats & fruit for breakfast', 0, '20:30', 'mia'),
+        T('t8', '去超市补充洗衣液与厨房纸', 'Restock detergent & paper towels', 1, 'am', null),
+        T('t15', '取丰巢柜里的快递', 'Pick up parcel from the locker', 1, null, 'mia'),
+        T('t12', '给 Mia 订结婚纪念日餐厅', 'Book anniversary dinner for Mia', 2, null, 'kai', { private: true, owner: 'kai' }),
+        T('t7', '预约 Mochi 年度体检', 'Book Mochi annual vet visit', 3, '10:00', 'leo'),
+        T('t16', '给车做年检', 'Annual car inspection', 23, 'am', 'kai'),
+        T('t17', '交下季度物业费', 'Pay next quarter\'s building fee', 40, null, 'mia'),
+        T('t9', '整理阳台快递纸箱', 'Flatten balcony boxes', null, null, null),
+        T('t10', '联系物业检查主卧窗台密封条', 'Ask building mgmt about window seal', null, null, 'kai')
+      ];
+    }
+
+    function D(title, off, time, who, x) {
+      return Object.assign({ id: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), title, off, time, who, whoRaw: null, private: false, repeat: null }, x || {});
+    }
+
+    function getInitialDrafts(lang) {
+      return [
+        D(lang === 'zh' ? '买猫粮' : 'Buy cat food', nextWd(6, 1), '09:00', null),
+        D(lang === 'zh' ? '取快递' : 'Pick up parcel', 0, 'eve', 'mia'),
+        D(lang === 'zh' ? '修厨房水龙头' : 'Fix kitchen tap', null, null, null)
+      ];
+    }
+
+    const INITIAL_UTTERANCE = {
+      zh: '周六早上九点买猫粮，让 Mia 今天晚上取快递，顺便找个时间修厨房水龙头',
+      en: 'Buy cat food Saturday at 9am, ask Mia to pick up the parcel this evening, and fix the kitchen tap sometime'
+    };
+
+    const state = {
+      vp: 'mobile',
+      dock: 'bottom',
+      finish: 'ceramic',
+      tod: todForNow(),
+      todAuto: true,        // true = 跟随本地时间；手动点某一套配色只是预览，点“自动”恢复
+      lang: 'zh',
+      simKeyboard: false,
+      kbFocus: 'console',   // 模拟软键盘弹起时，焦点在录入台('console')还是小票里('slip')
+      simModel: 'ok',       // 预览工具：模拟模型返回 ok | slow | fail | empty | quota
+      guest: false,         // 预览工具：免注册体验模式
+      quotaUsed: 3,
+      me: 'kai',            // 预览工具：当前登录的是谁（决定私有任务可见性）
+      tasks: getInitialTasks(),
+      captureText: '',
+      rawUtterance: INITIAL_UTTERANCE.zh,
+      drafts: getInitialDrafts('zh'),
+      slip: 'review',       // null | error | empty | quota | review | complete
+      waiting: false,       // 已提交、等模型返回：只有机器在动，纸不出来
+      waitStart: 0,
+      completeCands: [],
+      completePick: null,
+      isRecording: false,
+      voiceDone: false,
+      isPrinting: false,
+      isTearing: false,
+      printKey: 1,
+      picker: null,         // { kind: 'date' | 'repeat', target: 'draft' | 'task', id }
+      editTask: null,
+      confirmDelete: null,
+      selDay: 0,
+      memberFilter: 'all',
+      landedIds: [],
+      landedDays: [],
+      sampleIdx: 0,
+      focusInput: false
+    };
+
+    function L(zh, en) { return state.lang === 'zh' ? zh : en; }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function getMember(id) { return MEMBERS.find(m => m.id === id) || null; }
+    // 可见性过滤：别人的私有任务一律不出现在任何地方（列表、冲突提醒、完成匹配）
+    function visibleTasks() { return state.tasks.filter(t => !t.done && (!t.private || t.owner === state.me)); }
+
+    function fmtDay(off) {
+      if (off === null) return L('待定', 'No date');
+      if (off === 0) return L('今天', 'Today');
+      if (off === 1) return L('明天', 'Tomorrow');
+      if (off === -1) return L('昨天', 'Yesterday');
+      const d = dateOf(off);
+      return L(WD_ZH[d.getDay()], WD_EN[d.getDay()]) + ' ' + (d.getMonth() + 1) + '/' + d.getDate();
+    }
+    function fmtTime(t) { if (!t) return ''; if (isExact(t)) return t; const p = PERIODS.find(x => x.id === t); return p ? L(p.zh, p.en) : ''; }
+    function fmtDue(off, t) { return off === null ? L('待定', 'No date') : (fmtDay(off) + ' ' + fmtTime(t)).trim(); }
+    function fmtRepeat(r) {
+      if (!r) return L('不重复', 'Once');
+      if (r.kind === 'daily') return L('每天', 'Daily');
+      if (r.kind === 'weekly') return L('每' + r.days.map(x => WD_ZH[x]).join('、'), 'Every ' + r.days.map(x => WD_EN[x]).join(', '));
+      return L('每月 ' + r.day + ' 日', 'Monthly on ' + r.day);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-root');
+      if (!el) return;
+      el.style.top = (state.dock === 'bottom' || state.vp === 'mobile') ? '58px' : 'auto';
+      el.style.bottom = (state.dock === 'top' && state.vp === 'desktop') ? '20px' : 'auto';
+      el.innerHTML = `<div class="px-4 py-2 rounded-md font-mono-hw text-[11.5px] bg-[#14161A] text-[#FAF8F5] shadow-xl border border-white/10">${esc(msg)}</div>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { if (el) el.innerHTML = ''; }, 2600);
+    }
+
+    // =========================================================================
+    // DETERMINISTIC CHECKS (代码校验，不经过模型)
+    //   拦截：负责人不在家庭名单里（WHO?）、日期已过（PAST?）
+    //   只提示：没有日期（NO DATE，撕下后进待定）、同一负责人相近时间已有任务
+    // =========================================================================
+    function draftChecks(d) {
+      const notes = [];
+      let stamp = 'PASS', cls = 'stamp-pass', block = false;
+      if (d.whoRaw && !d.who) {
+        stamp = 'WHO?'; cls = 'stamp-hold'; block = true;
+        notes.push({ block: true, text: L(`家庭里没有“${d.whoRaw}”，点负责人改选`, `No member named "${d.whoRaw}" — tap the assignee to choose`) });
+      }
+      if (d.off !== null && d.off < 0) {
+        if (!block) { stamp = 'PAST?'; cls = 'stamp-hold'; }
+        block = true;
+        notes.push({ block: true, text: L('这个日期已经过了，点日期改一下', 'That date has passed — tap the date to change it') });
+      }
+      if (!block && d.off === null) { stamp = 'NO DATE'; cls = 'stamp-note'; }
+      if (d.who && d.off !== null && d.off >= 0 && isExact(d.time)) {
+        const c = visibleTasks().find(t => t.who === d.who && t.off === d.off && isExact(t.time) && Math.abs(mins(t.time) - mins(d.time)) <= 60);
+        if (c) {
+          const n = getMember(d.who).name;
+          notes.push({ block: false, text: L(`提醒 · ${n} ${fmtDay(d.off)} ${c.time} 已有：${c.zh}`, `Heads-up · ${n} already has "${c.en}" ${fmtDay(d.off)} at ${c.time}`) });
+        }
+      }
+      return { stamp, cls, block, notes };
+    }
+
+    // =========================================================================
+    // MOCK MODEL (仍然是假的：固定示例句 + 很粗的规则。正式版换成 LLM 提议接口)
+    // =========================================================================
+    function getSamples() {
+      const past = dateOf(-5), pm = past.getMonth() + 1, pd = past.getDate();
+      return [
+        { zh: '下周三下午三点带猫打疫苗，让 Mia 去；明天上午寄快递；找个时间修水龙头',
+          en: 'Take the cat for shots next Wednesday at 3pm, ask Mia; mail the parcel tomorrow morning; fix the tap sometime',
+          make: () => ({ kind: 'create', drafts: [
+            D(L('带猫打疫苗', 'Take the cat for shots'), nextWeekOff(3), '15:00', 'mia'),
+            D(L('寄快递', 'Mail the parcel'), 1, 'am', null),
+            D(L('修水龙头', 'Fix the tap'), null, null, null)
+          ] }) },
+        { zh: '每周二晚上倒厨余垃圾；周五买 Mia 的生日礼物，只给我自己看',
+          en: 'Take out food waste every Tuesday evening; buy Mia a birthday gift on Friday, just for me',
+          make: () => ({ kind: 'create', drafts: [
+            D(L('倒厨余垃圾', 'Take out food waste'), nextWd(2, 0), 'eve', null, { repeat: { kind: 'weekly', days: [2] } }),
+            D(L('买 Mia 的生日礼物', 'Buy Mia a birthday gift'), nextWd(5, 0), null, state.me, { private: true })
+          ] }) },
+        { zh: `让奶奶明天去取药；${pm}月${pd}日交物业费；今天 18:30 让 Mia 去接 Leo`,
+          en: `Ask Grandma to pick up the medicine tomorrow; pay the property fee on ${pm}/${pd}; have Mia pick up Leo today at 18:30`,
+          make: () => ({ kind: 'create', drafts: [
+            D(L('取药', 'Pick up the medicine'), 1, null, null, { whoRaw: L('奶奶', 'Grandma') }),
+            D(L('交物业费', 'Pay the property fee'), -5, null, null),
+            D(L('接 Leo', 'Pick up Leo'), 0, '18:30', 'mia')
+          ] }) },
+        { zh: '垃圾倒了', en: 'Took out the trash', make: () => ({ kind: 'complete', ids: ['t11'] }) },
+        { zh: '快递取了', en: 'Picked up the parcel', make: () => ({ kind: 'complete', ids: ['t14', 't15'] }) }
+      ];
+    }
+
+    function overlap(text, t) {
+      for (let i = 0; i < text.length - 1; i++) {
+        const bi = text.slice(i, i + 2);
+        if (/^[\u4e00-\u9fff]{2}$/.test(bi) && t.zh.includes(bi)) return true;
+      }
+      const en = t.en.toLowerCase();
+      return text.toLowerCase().split(/[^a-z]+/).some(w => w.length >= 4 && en.includes(w));
+    }
+
+    function mockPropose(text) {
+      const s = getSamples().find(x => x.zh === text || x.en === text);
+      if (s) {
+        const r = s.make();
+        if (r.kind === 'complete') { const vis = visibleTasks().map(t => t.id); r.ids = r.ids.filter(id => vis.includes(id)); }
+        return r;
+      }
+      if (text.length < 2 || /^(你好|在吗|谢谢|hello|hi|hey|thanks)/i.test(text)) return { kind: 'none' };
+      if (/(了|完成|搞定)[。.!！]?$/.test(text) || /\b(done|finished)\b/i.test(text)) {
+        return { kind: 'complete', ids: visibleTasks().filter(t => overlap(text, t)).slice(0, 3).map(t => t.id) };
+      }
+      const clauses = text.split(/(?:;\s*|；|。|，然后|，顺便|，再|,\s*and\s+|\s+and\s+|，|,\s*|、)/i).map(x => x.trim()).filter(x => x.length > 1).slice(0, 5);
+      if (!clauses.length) return { kind: 'none' };
+      return { kind: 'create', drafts: clauses.map(c => {
+        let title = c, off = null, time = null, who = null, whoRaw = null, priv = false, repeat = null;
+        const take = (re) => { const m = title.match(re); if (m) title = title.replace(re, ' '); return m; };
+        const pmHint = /下午|晚上|傍晚|今晚/.test(c), amHint = /明早/.test(c), eveHint = /今晚|\btonight\b/i.test(c);
+        if (take(/只给我自己看|仅自己|别让.{1,4}看到|\b(just for me|privately?)\b/i)) priv = true;
+        if (take(/每天|\bevery ?day\b|\bdaily\b/i)) repeat = { kind: 'daily' };
+        const wk = take(/每周([一二三四五六日天])|\bevery (mon|tue|wed|thu|fri|sat|sun)[a-z]*/i);
+        if (wk) {
+          const wd = wk[1] ? '日一二三四五六'.indexOf(wk[1] === '天' ? '日' : wk[1]) : ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(wk[2].toLowerCase());
+          repeat = { kind: 'weekly', days: [wd] };
+        }
+        if (take(/后天/)) off = 2;
+        else if (take(/明天|明早|\btomorrow\b/i)) off = 1;
+        else if (take(/今天|今晚|\btoday\b|\btonight\b/i)) off = 0;
+        const tm = take(/(\d{1,2})[:：](\d{2})|(\d{1,2})\s*点半?/);
+        if (tm) {
+          let h = +(tm[1] || tm[3]); const mi = tm[2] ? +tm[2] : (/半/.test(tm[0]) ? 30 : 0);
+          if (pmHint && h < 12) h += 12;
+          time = pad2(Math.min(h, 23)) + ':' + pad2(Math.min(mi, 59));
+          take(/上午|早上|下午|晚上|傍晚/);
+        } else if (amHint || take(/上午|早上|\bmorning\b/i)) time = 'am';
+        else if (take(/下午|\bafternoon\b/i)) time = 'pm';
+        else if (eveHint || take(/晚上|傍晚|\bevening\b/i)) time = 'eve';
+        // 用户没说时间就不替他编：不再默认“今天下午 14:30”，没日期就是待定
+        if (take(/找个时间|有空时?|改天|抽空|\b(sometime|later|whenever)\b/i)) { off = null; time = null; }
+        else if (off === null && time) off = 0;
+        const wm = take(/(?:让|叫|提醒|请)\s*([A-Za-z]+|[\u4e00-\u9fff]{2})\s*去?|\b(?:ask|remind|have)\s+([A-Za-z]+)(?:\s+to)?/i);
+        if (wm) {
+          const raw = wm[1] || wm[2];
+          const mem = MEMBERS.find(m => m.name.toLowerCase() === raw.toLowerCase());
+          if (mem) who = mem.id; else whoRaw = raw;
+        }
+        if (priv) { who = state.me; whoRaw = null; }
+        title = title.replace(/\s+/g, ' ').replace(/^[\s,.，。：:；;]+|[\s,.，。：:；;]+$/g, '').replace(/^(to|and|also|顺便|帮我|记得|去|来|要)\s*/i, '').trim() || c;
+        if (/^[a-z]/.test(title)) title = title[0].toUpperCase() + title.slice(1);
+        const d = D(title, off, time, who, { whoRaw, private: priv, repeat });
+        alignDate(d);
+        return d;
+      }) };
+    }
+
+    // =========================================================================
+    // PRINT FLOW: 提交 → 等待（时长不定）→ 出票 / 失败 / 没识别出 / 次数用完
+    // =========================================================================
+    let printTimer = null, modelTimer = null, waitTick = null;
+    function clearFlowTimers() { clearTimeout(printTimer); clearTimeout(modelTimer); clearInterval(waitTick); state.waiting = false; }
+
+    function feedSlip() {
+      state.isPrinting = true; state.isTearing = false; state.printKey += 1; state.picker = null;
+      
+      render();
+      clearTimeout(printTimer);
+      printTimer = setTimeout(() => { state.isPrinting = false; }, 1250);
+    }
+
+    function triggerPrint(rawText) {
+      const text = (rawText || '').trim();
+      if (!text) { showToast(L('先说一句或输入一句', 'Say or type something first')); return; }
+      if (text.length > MAXLEN) { showToast(L(`太长了：一次最多 ${MAXLEN} 个字`, `Too long: max ${MAXLEN} characters per request`)); return; }
+      clearFlowTimers();
+      state.rawUtterance = text;
+      state.simKeyboard = false;
+      state.voiceDone = false;
+      if (state.simModel === 'quota' || (state.guest && state.quotaUsed >= QUOTA)) {
+        state.quotaUsed = QUOTA; state.slip = 'quota'; feedSlip(); return;
+      }
+      // 等待期间不出纸：上一张票收走，只有机器在动；按一次只出一张票
+      state.slip = null; state.drafts = []; state.isPrinting = false; state.isTearing = false; state.picker = null;
+      state.waiting = true; state.waitStart = Date.now();
+      
+      render();
+      let slowNoted = false;
+      waitTick = setInterval(() => {
+        drawMatrix();
+        const secsEl = document.getElementById('wait-secs');
+        if (secsEl) secsEl.textContent = Math.floor((Date.now() - state.waitStart) / 1000);
+        if (!slowNoted && Date.now() - state.waitStart >= 4000) { slowNoted = true; showToast(L('比平时慢，还在等…', 'Slower than usual — still waiting…')); }
+      }, 40);
+      const delay = state.simModel === 'slow' ? 7000 : (state.simModel === 'fail' ? 3000 : 1100);
+      modelTimer = setTimeout(() => resolveModel(text), delay);
+    }
+
+    function resolveModel(text) {
+      clearInterval(waitTick);
+      state.waiting = false;
+      if (state.simModel === 'fail') { state.slip = 'error'; feedSlip(); return; }
+      if (state.guest) state.quotaUsed = Math.min(QUOTA, state.quotaUsed + 1);
+      const res = state.simModel === 'empty' ? { kind: 'none' } : mockPropose(text);
+      if (res.kind === 'none') state.slip = 'empty';
+      else if (res.kind === 'complete') { state.slip = 'complete'; state.completeCands = res.ids; state.completePick = res.ids.length === 1 ? res.ids[0] : null; }
+      else { state.slip = 'review'; state.drafts = res.drafts; }
+      feedSlip();
+    }
+
+    // 撕下动画（260ms）后执行 after；作废、提交、确认完成都走这里
+    function closeSlip(after) {
+      if (!state.slip || state.isTearing) return;
+      clearFlowTimers();
+      
+      state.isTearing = true; state.isPrinting = false;
+      render();
+      setTimeout(() => {
+        state.isTearing = false; state.slip = null; state.picker = null; state.drafts = [];
+        if (after) after();
+        render();
+      }, 260);
+    }
+
+    function commitDrafts() {
+      const blocked = state.drafts.filter(d => draftChecks(d).block).length;
+      if (blocked) { showToast(L(`还有 ${blocked} 条红章的要先改，或者删掉那条`, `${blocked} flagged item(s) need fixing or removing first`)); return; }
+      const drafts = state.drafts.slice();
+      closeSlip(() => {
+        const ids = [];
+        const added = drafts.map((d, i) => {
+          const id = 'c_' + Date.now() + '_' + i; ids.push(id);
+          const title = (d.title || '').trim() || L('未命名', 'Untitled');
+          return { id, zh: title, en: title, off: d.off, time: d.off === null ? null : d.time, who: d.who, done: false, private: d.private, owner: state.me, repeat: d.repeat, custom: true };
+        });
+        state.tasks = [...added, ...state.tasks];
+        state.landedIds = ids;
+        state.landedDays = [...new Set(added.map(t => t.off))];
+        state.captureText = '';
+        const groups = {};
+        added.forEach(t => { const k = fmtDay(t.off); groups[k] = (groups[k] || 0) + 1; });
+        showToast(L('已归入：', 'Filed: ') + Object.keys(groups).map(k => `${k} ×${groups[k]}`).join(L('、', ', ')));
+        setTimeout(() => { state.landedIds = []; state.landedDays = []; }, 1350);
+      });
+    }
+
+    function completeTask(tk) {
+      if (tk.repeat) {
+        // 重复任务：同一条任何时候只有一条待办，勾掉后由代码算下一次
+        tk.off = nextOccurrence(tk.repeat, (tk.off === null ? 0 : Math.max(tk.off, 0)) + 1);
+        state.landedDays = [tk.off];
+        setTimeout(() => { state.landedDays = []; }, 1350);
+        showToast(L(`已完成 · 下一次：${fmtDay(tk.off)}`, `Done · next: ${fmtDay(tk.off)}`));
+      } else {
+        tk.done = true;
+      }
+      if (state.editTask === tk.id) state.editTask = null;
+    }
+
+    // =========================================================================
+    // TOP CONTROL BAR (预览工具，不属于产品界面)
+    // =========================================================================
+    function renderTopBar() {
+      const isNight = state.tod === 'night';
+      const on = (c) => c ? 'background: var(--ink-main); color:' + (isNight ? '#12141D' : '#FFFFFF') + ';' : 'color: var(--ink-sub);';
+      const group = (items) => `<div class="inline-flex p-0.5 rounded-md text-[11px] flex-shrink-0" style="background: var(--card-bg); border: 1px solid var(--card-border);">${items}</div>`;
+      const seg = (act, attr, active, label) => `<button type="button" data-action="${act}" ${attr} class="px-2 py-0.5 rounded font-medium whitespace-nowrap transition" style="${on(active)}">${esc(label)}</button>`;
+      const tool = (act, active, label, color) => `<button type="button" data-action="${act}" class="px-2 py-1 rounded text-[11px] font-medium whitespace-nowrap border transition flex-shrink-0"
+        style="${active ? `background:${color}; color:#FFF; border-color:${color};` : 'border-color: var(--card-border); color: var(--ink-sub);'}">${esc(label)}</button>`;
+      const modelLabel = { ok: L('正常', 'OK'), slow: L('慢', 'Slow'), fail: L('失败', 'Fail'), empty: L('没识别出', 'Nothing found'), quota: L('次数用完', 'Quota hit') }[state.simModel];
+      return `
+        <header class="sticky top-0 z-50 border-b backdrop-blur-md"
+                style="background:${isNight ? 'rgba(18,20,29,0.90)' : 'rgba(255,255,255,0.82)'}; border-color: var(--card-border);">
+          <div class="max-w-[1060px] w-full mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0" data-keep="topbar">
+              <span class="font-mono-hw font-bold tracking-wider text-[11.5px] mr-1">HT-01</span>
+              ${group(seg('set-vp', 'data-vp="desktop"', state.vp === 'desktop', L('桌面端', 'Desktop')) + seg('set-vp', 'data-vp="mobile"', state.vp === 'mobile', L('手机 PWA (390px)', 'Mobile PWA')))}
+              ${tool('cycle-model', state.simModel !== 'ok', L('模型返回：', 'Model: ') + modelLabel + ' ↻', '#B45309')}
+              ${tool('toggle-guest', state.guest, L('访客体验', 'Guest demo'), '#B45309')}
+              ${tool('cycle-me', false, L('我是：', 'I am: ') + getMember(state.me).name + ' ↻', '#475569')}
+              ${state.vp === 'mobile' ? tool('toggle-kb', state.simKeyboard, state.simKeyboard ? L('收起软键盘', 'Hide KB') : L('模拟软键盘', 'Sim Keyboard'), '#D95B38') : ''}
+            </div>
+            <div class="flex items-center gap-2.5 flex-shrink-0">
+              <button type="button" data-action="reset-all" class="hover:underline text-[11.5px]" style="color: var(--ink-sub);">${esc(L('重置', 'Reset'))}</button>
+              <button type="button" data-action="toggle-lang" class="font-mono-hw font-semibold text-[11.5px]">${state.lang === 'zh' ? 'EN' : '中文'}</button>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    // =========================================================================
+    // SHARED: 可改字段（小票草稿和已入库任务共用；小票用纸的固定色，日光轴用随时段变化的变量）
+    // =========================================================================
+    function renderChips(target, o, isMobile) {
+      const isDraft = target === 'draft';
+      const chip = isDraft ? 'receipt-chip' : 'axis-chip';
+      const hold = isDraft ? 'receipt-chip-hold' : 'axis-chip';
+      const pad = isMobile ? 'px-2 py-1.5 text-[11.5px] min-h-[36px] whitespace-nowrap' : 'px-1.5 py-0.5 text-[10.5px] whitespace-nowrap';
+      const a = `data-target="${target}" data-id="${o.id}"`;
+      const m = o.who ? getMember(o.who) : null;
+      const pastDate = isDraft && o.off !== null && o.off < 0;
+      const unknownWho = isDraft && o.whoRaw && !o.who;
+      const canPrivate = isDraft || o.owner === state.me;
+      const pk = state.picker && state.picker.target === target && state.picker.id === o.id ? state.picker.kind : null;
+      const whoLabel = unknownWho ? o.whoRaw + ' ?' : (m ? m.name + (o.private ? '' : ' ↻') : L('未认领 ↻', 'Open ↻'));
+      return `
+        <div class="flex flex-wrap items-center ${isMobile ? 'gap-1' : 'gap-1.5'} font-mono-hw">
+          <button type="button" data-action="pick" data-kind="date" ${a} class="${pastDate ? hold : chip} ${pk === 'date' ? 'chip-on' : ''} ${pad}">${esc(fmtDue(o.off, o.time))} ▾</button>
+          <button type="button" data-action="pick" data-kind="repeat" ${a} class="${chip} ${pk === 'repeat' ? 'chip-on' : ''} ${pad}">${o.repeat ? '↻ ' : ''}${esc(fmtRepeat(o.repeat))} ▾</button>
+          ${canPrivate ? `<button type="button" data-action="toggle-private" ${a} aria-pressed="${o.private}" class="${chip} ${o.private ? 'chip-on' : ''} ${pad}">${esc(o.private ? L('仅自己', 'Only me') : L('家庭可见', 'Family'))}</button>` : ''}
+          <button type="button" data-action="cycle-who" ${a} class="${unknownWho ? hold : chip} ${pad}">${esc(whoLabel)}</button>
+        </div>
+        ${pk === 'date' ? renderDatePicker(target, o, isMobile) : ''}
+        ${pk === 'repeat' ? renderRepeatPicker(target, o, isMobile) : ''}
+      `;
+    }
+
+    function pickerOptCls(target, isMobile) {
+      return (target === 'draft' ? 'pk-opt' : 'axis-chip') + ' rounded ' + (isMobile ? 'px-2.5 py-1.5 min-h-[36px]' : 'px-2 py-0.5');
+    }
+
+    function renderDatePicker(target, o, isMobile) {
+      const opt = pickerOptCls(target, isMobile);
+      const a = `data-target="${target}" data-id="${o.id}"`;
+      const on = (c) => c ? ' chip-on' : '';
+      const inputSize = isMobile ? 'text-[16px]' : '';
+      const times = [['', L('不限', 'Any time')], ['am', L('上午', 'Morning')], ['pm', L('下午', 'Afternoon')], ['eve', L('晚上', 'Evening')]];
+      return `
+        <div class="mt-2 p-2 rounded ${target === 'draft' ? 'pk-panel' : 'axis-picker'} space-y-1.5 font-mono-hw text-[11px]">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${[0, 1, 2].map(off => `<button type="button" data-action="set-off" data-off="${off}" ${a} class="${opt}${on(o.off === off)}">${esc(off === 2 ? L('后天', fmtDay(2)) : fmtDay(off))}</button>`).join('')}
+            <input type="date" data-edit="date" ${a} value="${o.off === null ? '' : isoOf(o.off)}" aria-label="${esc(L('选日期', 'Pick a date'))}" class="${opt} ${inputSize}" />
+            <button type="button" data-action="set-off" data-off="null" ${a} class="${opt}${on(o.off === null)}">${esc(L('待定', 'No date'))}</button>
+          </div>
+          ${o.off === null ? '' : `
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${times.map(t => `<button type="button" data-action="set-time" data-time="${t[0]}" ${a} class="${opt}${on((o.time || '') === t[0])}">${esc(t[1])}</button>`).join('')}
+              <input type="time" data-edit="time" ${a} value="${isExact(o.time) ? o.time : ''}" aria-label="${esc(L('精确时间', 'Exact time'))}" class="${opt}${on(isExact(o.time))} ${inputSize}" />
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderRepeatPicker(target, o, isMobile) {
+      const opt = pickerOptCls(target, isMobile);
+      const a = `data-target="${target}" data-id="${o.id}"`;
+      const on = (c) => c ? ' chip-on' : '';
+      const r = o.repeat;
+      const baseDay = dateOf(o.off === null ? 0 : Math.max(o.off, 0)).getDate();
+      const mDay = r && r.kind === 'monthly' ? r.day : baseDay;
+      const wds = [1, 2, 3, 4, 5, 6, 0];
+      const wdShortZh = ['日', '一', '二', '三', '四', '五', '六'];
+      return `
+        <div class="mt-2 p-2 rounded ${target === 'draft' ? 'pk-panel' : 'axis-picker'} space-y-1.5 font-mono-hw text-[11px]">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-action="set-repeat" data-kind="none" ${a} class="${opt}${on(!r)}">${esc(L('不重复', 'Once'))}</button>
+            <button type="button" data-action="set-repeat" data-kind="daily" ${a} class="${opt}${on(r && r.kind === 'daily')}">${esc(L('每天', 'Daily'))}</button>
+            <button type="button" data-action="set-repeat" data-kind="monthly" data-day="${mDay}" ${a} class="${opt}${on(r && r.kind === 'monthly')}">${esc(L('每月 ' + mDay + ' 日', 'Monthly on ' + mDay))}</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="mr-1 opacity-70">${esc(L('每周', 'Weekly'))}</span>
+            ${wds.map(wd => `<button type="button" data-action="toggle-wd" data-wd="${wd}" ${a} class="${opt}${on(r && r.kind === 'weekly' && r.days.includes(wd))}">${esc(L(wdShortZh[wd], WD_EN[wd]))}</button>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SHARED: RECEIPT ITEM（标题可改、可单独删、校验章、可改字段、提示行）
+    // =========================================================================
+    function renderReceiptItem(d, idx, isMobile) {
+      const chk = draftChecks(d);
+      return `
+        <div class="${isMobile ? 'py-2.5' : 'p-3 rounded-md bg-white/80 border border-dashed border-[#CFC9BC]'}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-1.5 min-w-0 flex-1">
+              <span class="font-mono-hw text-[10px] text-[#7D786E] pt-1">0${idx + 1}</span>
+              <input type="text" data-edit="draft-title" data-id="${d.id}" value="${esc(d.title)}" aria-label="${esc(L('任务标题', 'Task title'))}"
+                class="slip-title flex-1 min-w-0 ${isMobile ? 'text-[16px]' : 'text-[13.5px]'} font-medium text-[#181714] leading-snug" />
+            </div>
+            <span class="font-mono-hw text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] flex-shrink-0 whitespace-nowrap ${chk.cls}">${chk.stamp}</span>
+            <button type="button" data-action="remove-draft" data-id="${d.id}" aria-label="${esc(L('删掉这条', 'Remove this item'))}"
+              class="font-mono-hw text-[12px] leading-none text-[#7D786E] hover:text-black flex-shrink-0 ${isMobile ? 'w-9 h-9 -my-2 -mr-2 flex items-center justify-center' : 'px-0.5 pt-0.5'}">✕</button>
+          </div>
+          <div class="mt-2">${renderChips('draft', d, isMobile)}</div>
+          ${chk.notes.map(n => `<div class="mt-1.5 font-mono-hw text-[10.5px] leading-snug ${n.block ? 'text-[#C9320A]' : 'text-[#8A5A12]'}">${esc(n.text)}</div>`).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SHARED: THE SLIP（一张纸，六种内容：等待 / 失败 / 没识别出 / 次数用完 / 草稿确认 / 完成确认）
+    // =========================================================================
+    function slipNo() { return 'SLIP #0' + (10 + state.printKey); }
+
+    function renderSlip(isTop, isMobile, maxH) {
+      if (!state.slip) return '';
+      const slipAnim = state.isTearing
+        ? (isTop ? 'anim-tearing-down' : 'anim-tearing-up')
+        : (state.isPrinting ? (isTop ? 'anim-feed-down' : 'anim-feed-up') : '');
+      const serr = isTop ? 'receipt-serrated-bottom' : 'receipt-serrated-top';
+      const btnDark = (act, text, dim) => `<button type="button" data-action="${act}" class="${isMobile ? 'px-3 py-1.5' : 'px-3 py-1'} rounded ${dim ? 'bg-[#8A857A]' : 'bg-[#181715] hover:bg-black'} text-white text-[10.5px] font-bold whitespace-nowrap">${esc(text)}</button>`;
+      const btnText = (act, text) => `<button type="button" data-action="${act}" class="${isMobile ? 'px-1.5 py-1' : ''} hover:text-black whitespace-nowrap">${esc(text)}</button>`;
+      const quote = `<div class="font-mono-hw text-[11px] text-[#6E6A60] leading-relaxed break-words">“${esc(state.rawUtterance)}”</div>`;
+      const msg = (cls, stamp, text) => `
+        <div class="flex items-start gap-2.5">
+          <span class="font-mono-hw text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] flex-shrink-0 whitespace-nowrap ${cls}">${stamp}</span>
+          <div class="text-[13px] text-[#181714] leading-snug">${esc(text)}</div>
+        </div>`;
+      const plainBody = (html) => `<div class="${isMobile ? 'px-3.5 py-3' : 'mt-3'} space-y-2.5 overflow-y-auto">${html}</div>`;
+      let label = slipNo(), actions = '', body = '';
+
+      if (state.slip === 'error') {
+        label = slipNo() + ' · ' + L('没有出票', 'NO PRINT');
+        actions = btnText('void-slip', L('作废', 'VOID')) + btnDark('retry-print', L('重试', 'RETRY'));
+        body = plainBody(msg('stamp-hold', 'ERROR', L('这次没拿到结果（超时）。你的原话还在，没有丢，可以直接重试。', 'No result this time (timed out). Your sentence is kept — you can retry as is.')) + quote);
+      } else if (state.slip === 'empty') {
+        label = slipNo() + ' · ' + L('0 条', '0 ITEMS');
+        actions = btnText('void-slip', L('作废', 'VOID')) + btnDark('edit-utterance', L('改一改再出票', 'EDIT & REPRINT'));
+        body = plainBody(msg('stamp-note', '0 ITEMS', L('没有从这句话里认出要做的事。可以补上“做什么”，再出一次票。', 'No task found in this sentence. Add what needs doing and print again.')) + quote);
+      } else if (state.slip === 'quota') {
+        label = slipNo() + ' · ' + L('体验模式', 'DEMO');
+        actions = btnDark('void-slip', L('知道了', 'GOT IT'));
+        body = plainBody(msg('stamp-hold', 'LIMIT', L(`体验模式今天的出票次数用完了（${QUOTA}/${QUOTA}）。明天恢复。`, `Today's demo prints are used up (${QUOTA}/${QUOTA}). They reset tomorrow.`)));
+      } else if (state.slip === 'complete') {
+        const cands = state.completeCands.map(id => state.tasks.find(t => t.id === id)).filter(Boolean);
+        label = slipNo() + ' · ' + L('完成确认 · 二期', 'MARK DONE · PHASE 2');
+        if (!cands.length) {
+          actions = btnDark('void-slip', L('知道了', 'GOT IT'));
+          body = plainBody(msg('stamp-note', '0 MATCH', L('没找到对应的未完成任务，什么都没有改。', 'No matching open task found. Nothing was changed.')) + quote);
+        } else {
+          actions = btnText('void-slip', L('作废', 'VOID')) + btnDark('confirm-complete', L('撕下并标为完成', 'TEAR & MARK DONE'), !state.completePick);
+          body = plainBody(`
+            <div class="text-[13px] text-[#181714]">${esc(cands.length === 1 ? L('把这条标为完成？', 'Mark this one as done?') : L(`找到 ${cands.length} 条相近的，选一条：`, `${cands.length} similar tasks — pick one:`))}</div>
+            <div class="space-y-1.5">
+              ${cands.map(t => {
+                const m = t.who ? getMember(t.who) : null, picked = state.completePick === t.id;
+                return `
+                  <button type="button" data-action="pick-complete" data-id="${t.id}" aria-pressed="${picked}"
+                    class="cand ${picked ? 'cand-on' : ''} w-full text-left rounded-md ${isMobile ? 'px-2.5 py-2.5' : 'px-3 py-2'} flex items-center gap-2.5">
+                    <span class="w-3.5 h-3.5 rounded-full border-2 border-[#181714] flex-shrink-0 flex items-center justify-center">${picked ? '<span class="w-1.5 h-1.5 rounded-full bg-[#181714]"></span>' : ''}</span>
+                    <span class="flex-1 min-w-0 ${isMobile ? '' : 'flex items-center gap-2.5'}">
+                      <span class="block flex-1 min-w-0 text-[13.5px] font-medium text-[#181714] ${isMobile ? 'leading-snug' : 'truncate'}">${esc(L(t.zh, t.en))}</span>
+                      <span class="block font-mono-hw text-[10.5px] text-[#6E6A60] flex-shrink-0 ${isMobile ? 'mt-0.5' : ''}">${esc(fmtDue(t.off, t.time))}${m ? ' · ' + esc(m.name) : ''}</span>
+                    </span>
+                  </button>`;
+              }).join('')}
+            </div>
+            ${quote}`);
+        }
+      } else {
+        const blocked = state.drafts.filter(d => draftChecks(d).block).length;
+        const n = state.drafts.length;
+        label = isMobile ? slipNo() : slipNo() + ' · ' + L('确认后撕下入库，可逐项修改', 'Review, edit, then tear to file');
+        actions = btnText('void-slip', L('作废', 'VOID')) + (blocked
+          ? btnDark('commit-drafts', L(`先处理 ${blocked} 条`, `FIX ${blocked} FIRST`), true)
+          : btnDark('commit-drafts', isMobile ? (isTop ? L(`撕下归档 (${n})`, `TEAR (${n})`) : L(`向上撕下 (${n})`, `TEAR UP (${n})`)) : (isTop ? L(`撕下归入日光轴 (${n})`, `TEAR → AXIS (${n})`) : L(`向上撕下归档 (${n})`, `TEAR UP (${n})`))));
+        body = isMobile
+          ? `<div class="px-3.5 divide-y divide-dashed divide-[#D9D4C8] overflow-y-auto flex-1" data-keep="slip-${state.printKey}">${state.drafts.map((d, i) => renderReceiptItem(d, i, true)).join('')}</div>`
+          : `<div class="mt-2.5 grid grid-cols-1 md:grid-cols-3 gap-2.5 max-h-[300px] overflow-y-auto" data-keep="slip-${state.printKey}">${state.drafts.map((d, i) => renderReceiptItem(d, i, false)).join('')}</div>`;
+      }
+
+      const header = `
+        <div class="${isMobile ? 'px-3.5 py-2.5 flex-shrink-0' : 'pb-2.5'} flex flex-wrap items-center justify-between gap-2 font-mono-hw text-[10px] text-[#6E6A60] border-b border-dashed border-[#C7C2B6]">
+          <span>${esc(label)}</span>
+          <div class="flex items-center ${isMobile ? 'gap-2.5' : 'gap-3'}">${actions}</div>
+        </div>`;
+      const wrapCls = isMobile
+        ? (isTop ? 'absolute top-[calc(100%-4px)] left-1/2 -translate-x-1/2 w-[94%] z-30 receipt-mask-down' : 'w-[94%] -mb-1.5 receipt-mask-up')
+        : (isTop ? 'absolute top-[calc(100%-5px)] left-1/2 -translate-x-1/2 w-[96%] z-20 receipt-mask-down' : 'w-[96%] -mb-1.5 receipt-mask-up');
+      return `
+        <div class="${wrapCls}">
+          <div class="receipt-paper ${serr} ${slipAnim} ${isMobile ? 'flex flex-col' : 'px-5 pt-4 pb-4'}" ${isMobile ? `style="max-height:${maxH || 325}px"` : ''}>
+            ${header}${body}
+          </div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // SHARED: CONSOLE STATUS LINE
+    // =========================================================================
+    function oledStatus(isTop, isMobile) {
+      if (state.isRecording) return isMobile ? '● REC SPEECH' : 'HT-01 · ● REC';
+      if (state.waiting) return `<span role="status">${esc(L('等待模型返回', 'WAITING FOR MODEL'))} · <span id="wait-secs">${Math.floor((Date.now() - state.waitStart) / 1000)}</span>s</span>`;
+      if (state.voiceDone) return esc(L('已转写 · 可改后再出票', 'TRANSCRIBED · EDIT, THEN PRINT'));
+      if (isMobile) return state.simKeyboard ? 'VISUAL VIEWPORT · KB UP' : 'HT-01 PWA · 16PX SAFE';
+      return 'HT-01 ' + (isTop ? 'TOP PINNED' : 'BOTTOM PINNED') + ' · READY';
+    }
+    function oledWaitLayer() {
+      return state.waiting ? '<canvas id="wait-matrix" class="wait-matrix" aria-hidden="true"></canvas>' : '';
+    }
+
+    // =========================================================================
+    // DOT-MATRIX WAIT OVERLAY
+    //   屏幕本来就有一层 4px 的点阵底纹。等待时，在文字上方浮一层透明画布，把其中一部分点“点亮”：
+    //   · 一列亮点从左扫到右（整列全亮、带光晕），像扫描头在读这一行
+    //   · 扫过的地方留下一段逐渐稀疏、变暗的余辉
+    //   只加亮点，不遮不改下面的文字；点的位置和底纹对齐，看上去是屏幕自己的像素在亮
+    //   按列跳动，不做平滑过渡
+    // =========================================================================
+    function drawMatrix() {
+      const cv = document.getElementById('wait-matrix');
+      if (!cv || !state.waiting) return;
+      const w = cv.clientWidth, h = cv.clientHeight;
+      if (!w || !h) return;
+      const dpr = window.devicePixelRatio || 1;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // 减少动效时只保留状态行文字
+
+      const P = 4, TAIL = 18, SWEEP_MS = 1500;                 // 点距、余辉长度（列）、扫一遍的时间
+      const rows = Math.ceil(h / P), cols = Math.ceil(w / P);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--oled-accent').trim() || '#FDBA74';
+      const t = ((Date.now() - state.waitStart) % SWEEP_MS) / SWEEP_MS;
+      const head = Math.floor(t * (cols + TAIL));              // 取整：一列一列地跳
+      ctx.fillStyle = accent; ctx.shadowColor = accent;
+      for (let k = 0; k <= TAIL; k++) {
+        const c = head - k;
+        if (c < 0 || c >= cols) continue;
+        const fade = 1 - k / TAIL;
+        for (let r = 0; r < rows; r++) {
+          if (k > 0) {
+            const hsh = (Math.imul(c * 73856093 ^ r * 19349663, 2654435761) >>> 0) / 4294967296;
+            if (hsh > fade) continue;                          // 越靠后亮着的点越少
+          }
+          ctx.globalAlpha = k === 0 ? 1 : 0.12 + 0.6 * fade * fade;
+          ctx.shadowBlur = k === 0 ? 6 : 0;
+          ctx.beginPath(); ctx.arc(c * P + P / 2, r * P + P / 2, k === 0 ? 1.5 : 1.25, 0, 6.2832); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    }
+    function oledRight() {
+      const len = state.captureText.length;
+      return `${state.guest ? `<span class="font-bold">DEMO ${state.quotaUsed}/${QUOTA}</span>` : ''}
+        <span id="len-counter" class="${len > MAXLEN ? 'text-red-400 font-bold' : 'opacity-70'}">${len}/${MAXLEN}</span>`;
+    }
+
+    // =========================================================================
+    // SHARED: TASK ROW + INLINE EDITOR（已入库任务：点标题展开，可改标题/日期/重复/可见性/负责人，可删）
+    // =========================================================================
+    function renderTaskEditor(tk, isMobile) {
+      const confirming = state.confirmDelete === tk.id;
+      return `
+        <div class="mt-2.5 pt-2.5 border-t border-dashed space-y-2" style="border-color: var(--card-border);">
+          <input type="text" data-edit="task-title" data-id="${tk.id}" value="${esc(L(tk.zh, tk.en))}" aria-label="${esc(L('任务标题', 'Task title'))}"
+            class="axis-title w-full ${isMobile ? 'text-[16px]' : 'text-[14px]'} font-medium" />
+          ${renderChips('task', tk, isMobile)}
+          <div class="flex items-center justify-between font-mono-hw text-[11px] pt-0.5">
+            <button type="button" data-action="delete-task" data-id="${tk.id}" class="${isMobile ? 'min-h-[36px]' : ''} font-semibold" style="color: var(--alert);">
+              ${esc(confirming ? L('再点一次确认删除', 'Tap again to delete') : L('删除', 'Delete'))}
+            </button>
+            <button type="button" data-action="edit-task" data-id="${tk.id}" class="${isMobile ? 'min-h-[36px] pl-4' : ''}" style="color: var(--ink-sub);">${esc(L('收起 ▴', 'Close ▴'))}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTaskRow(tk, isMobile, mode) {
+      const m = tk.who ? getMember(tk.who) : null;
+      const landed = state.landedIds.includes(tk.id);
+      const editing = state.editTask === tk.id;
+      const meta = [];
+      if (tk.repeat) meta.push('↻ ' + fmtRepeat(tk.repeat));
+      if (tk.private) meta.push(L('仅自己可见', 'Only me'));
+      const late = mode === 'overdue' ? L(`逾期 ${-tk.off} 天 · 原定 ${fmtDue(tk.off, tk.time)}`, `${-tk.off}d late · was ${fmtDue(tk.off, tk.time)}`) : '';
+      const right = mode === 'overdue' ? '' : fmtTime(tk.time);
+      return `
+        <div class="glass-slot ${landed ? 'task-landed' : ''} ${isMobile ? 'px-3 py-2.5' : 'px-4 py-3'} rounded-xl">
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-action="toggle-task" data-id="${tk.id}" aria-label="${esc(L('标为完成', 'Mark done'))}"
+              class="w-4 h-4 rounded-full border-2 flex-shrink-0 hover:scale-110 transition" style="border-color: var(--ink-muted);"></button>
+            <button type="button" data-action="edit-task" data-id="${tk.id}" aria-expanded="${editing}" class="flex-1 min-w-0 text-left ${isMobile ? 'py-2 -my-2' : ''}">
+              <span class="block ${isMobile ? 'text-[13.5px]' : 'text-[14.5px]'} font-medium truncate">${esc(L(tk.zh, tk.en))}</span>
+              ${late ? `<span class="block font-mono-hw text-[10px] font-semibold mt-0.5 truncate" style="color: var(--alert);">${esc(late)}</span>` : ''}
+              ${meta.length ? `<span class="block font-mono-hw text-[10px] mt-0.5 truncate" style="color: var(--ink-muted);">${esc(meta.join(' · '))}</span>` : ''}
+            </button>
+            ${right ? `<span class="font-mono-hw text-[11px] font-medium flex-shrink-0" style="color: var(--ink-sub);">${esc(right)}</span>` : ''}
+            ${m ? `<span class="font-mono-hw text-[10px] font-semibold px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(128,128,128,0.16);">${esc(m.name)}</span>` : ''}
+            ${mode === 'overdue' ? `<button type="button" data-action="land-day" data-id="${tk.id}" data-off="0" class="axis-chip font-mono-hw text-[10.5px] font-semibold flex-shrink-0 whitespace-nowrap ${isMobile ? 'px-2 min-h-[36px]' : 'px-2 py-0.5'}">${esc(L('挪到今天', '→ Today'))}</button>` : ''}
+          </div>
+          ${editing ? renderTaskEditor(tk, isMobile) : ''}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SHARED: SUN-AXIS BODY（布局 A：日期条 + 单日视图 + 待定池）
+    // =========================================================================
+    function renderSunAxisContent(isMobile) {
+      const isNight = state.tod === 'night';
+      const vis = visibleTasks();
+      const mf = (t) => state.memberFilter === 'all' || t.who === state.memberFilter;
+      const sel = state.selDay, selDate = dateOf(sel);
+      // 日期条最后一格是“更晚”：selDay === STRIP_DAYS 表示看日期条范围以外的全部任务
+      const isLater = sel === STRIP_DAYS;
+      const dayTasks = isLater ? [] : vis.filter(t => t.off === sel && mf(t));
+      const laterTasks = vis.filter(t => t.off !== null && t.off >= STRIP_DAYS && mf(t)).sort((a, b) => a.off - b.off);
+      const overdueAll = vis.filter(t => t.off !== null && t.off < 0 && mf(t)).sort((a, b) => a.off - b.off);
+      const overdue = sel === 0 ? overdueAll : [];   // 逾期区只在“今天”下显示
+      const floating = vis.filter(t => t.off === null);
+      const hourNow = new Date().getHours();
+      const nowPeriod = state.todAuto
+        ? (hourNow < 12 ? 'am' : (hourNow < 18 ? 'pm' : 'eve'))
+        : (state.tod === 'morning' ? 'am' : (state.tod === 'noon' ? 'pm' : 'eve'));
+      const byTime = (a, b) => (isExact(a.time) ? mins(a.time) : 9999) - (isExact(b.time) ? mins(b.time) : 9999);
+
+      const todayTitle = state.tod === 'morning' ? L('清晨日光轴', 'Morning Axis')
+        : state.tod === 'noon' ? L('午后日光轴', 'Afternoon Axis')
+        : state.tod === 'dusk' ? L('黄昏日光轴', 'Golden Dusk Axis')
+        : L('深夜收尾轴', 'Quiet Night Axis');
+      const dayTitle = isLater ? L('更晚', 'Later') : sel === 0 ? todayTitle
+        : L(`${sel === 1 ? '明天' : WD_ZH[selDate.getDay()]} · ${selDate.getMonth() + 1}月${selDate.getDate()}日`, `${sel === 1 ? 'Tomorrow' : WD_EN[selDate.getDay()]} · ${MON_EN[selDate.getMonth()]} ${selDate.getDate()}`);
+
+      const section = (opts, items, mode) => `
+        <div class="relative">
+          <span class="absolute ${isMobile ? '-left-[24px]' : '-left-[28px]'} top-1.5 w-3 h-3 rounded-full" style="${opts.dot}"></span>
+          <div class="flex items-baseline gap-2 mb-2">
+            <span class="font-serif-ed ${isMobile ? 'text-[17px]' : 'text-[19px]'}" ${opts.color ? `style="color:${opts.color};"` : ''}>${esc(opts.title)}</span>
+            <span class="font-mono-hw text-[10.5px] font-medium" style="color: var(--ink-muted);">${esc(opts.hr || '')}</span>
+            ${opts.now ? `<span class="font-mono-hw text-[9.5px] font-bold" style="color: var(--sun-color);">● NOW</span>` : ''}
+          </div>
+          ${items.length === 0
+            ? `<div class="text-[12px] py-1" style="color: var(--ink-muted);">${esc(L('此刻留白', 'Clear'))}</div>`
+            : `<div class="space-y-2">${items.map(tk => renderTaskRow(tk, isMobile, mode)).join('')}</div>`}
+        </div>`;
+      const idleDot = 'background: var(--card-bg); border: 1.5px solid var(--axis-line);';
+      const anyItems = dayTasks.filter(t => !t.time);
+      const laterOffs = [...new Set(laterTasks.map(t => t.off))];
+      const laterBody = !isLater ? '' : (laterOffs.length === 0
+        ? `<div class="text-[12.5px] py-1" style="color: var(--ink-muted);">${esc(L(`${STRIP_DAYS} 天以后还没有安排`, `Nothing scheduled beyond ${STRIP_DAYS} days`))}</div>`
+        : laterOffs.map(off => {
+            const d = dateOf(off);
+            return section({ title: L(`${d.getMonth() + 1}月${d.getDate()}日 ${WD_ZH[d.getDay()]}`, `${WD_EN[d.getDay()]}, ${MON_EN[d.getMonth()]} ${d.getDate()}`), hr: L(`${off} 天后`, `in ${off} days`), dot: idleDot },
+              laterTasks.filter(t => t.off === off).sort(byTime), 'day');
+          }).join(''));
+
+      return `
+        <div class="${isMobile ? 'space-y-4' : 'space-y-5'}">
+          <div class="flex flex-wrap items-end justify-between gap-2.5">
+            <div>
+              <div class="font-mono-hw text-[10px] font-semibold tracking-[0.12em]" style="color: var(--sun-color);">
+                ${MON_EN[selDate.getMonth()]} ${selDate.getDate()}${isLater ? ' →' : ''} · ${state.guest ? esc(L('体验模式 · 示例家庭', 'DEMO HOUSEHOLD')) : (state.todAuto ? 'AUTO DAYLIGHT' : esc(L('手动预览配色', 'MANUAL PREVIEW')))}
+              </div>
+              <h1 class="font-serif-ed ${isMobile ? 'text-[26px]' : 'text-[34px]'} leading-tight mt-0.5">${esc(dayTitle)}</h1>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex p-0.5 rounded-full text-[10.5px] font-mono-hw" style="background: var(--card-bg); border: 1px solid var(--card-border);">
+                <button type="button" data-action="set-tod" data-tod="auto" aria-pressed="${state.todAuto}" class="px-2 py-0.5 rounded-full transition"
+                  style="${state.todAuto ? 'background: var(--ink-main); color:' + (isNight ? '#12141D' : '#FFFFFF') + ';' : 'color: var(--ink-sub);'}">
+                  ${esc(L('自动', 'Auto'))}
+                </button>
+                ${TOD_OPTS.map(o => `
+                  <button type="button" data-action="set-tod" data-tod="${o.id}" class="px-2 py-0.5 rounded-full transition"
+                    style="${!state.todAuto && state.tod === o.id ? 'background: var(--ink-main); color:' + (isNight ? '#12141D' : '#FFFFFF') + ';' : (state.todAuto && state.tod === o.id ? 'color: var(--ink-main); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;' : 'color: var(--ink-sub);')}">
+                    ${esc(L(o.zh, o.en))}
+                  </button>
+                `).join('')}
+              </div>
+
+              <div class="flex items-center gap-2 text-[11.5px]">
+                <button type="button" data-action="filter-m" data-m="all" class="${state.memberFilter === 'all' ? 'font-semibold underline underline-offset-4' : 'opacity-65 hover:opacity-100'}">${esc(L('全部', 'All'))}</button>
+                ${MEMBERS.map(m => `
+                  <button type="button" data-action="filter-m" data-m="${m.id}" class="inline-flex items-center gap-1 ${state.memberFilter === m.id ? 'font-semibold underline underline-offset-4' : 'opacity-65 hover:opacity-100'}">
+                    <span class="w-1.5 h-1.5 rounded-full" style="background:${m.dot};"></span>${esc(m.name)}
+                  </button>
+                `).join('')}
+                <a href="ht01-pages-v2.html#family" class="inline-flex items-center ${isMobile ? 'min-h-[36px] -my-2' : ''} pl-2 ml-0.5 opacity-65 hover:opacity-100" style="border-left: 1px solid var(--card-border);" aria-label="${esc(L('家庭与成员', 'Household and members'))}">${esc(L('家庭 ›', 'Household ›'))}</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 日期条：今天起 14 天，横向滚动；数字是当天未完成的条数 -->
+          <div class="pb-3 border-b" style="border-color: var(--card-border);">
+            <div data-keep="strip" class="flex gap-1.5 overflow-x-auto no-scrollbar p-1 -m-1">
+              ${Array.from({ length: STRIP_DAYS }, (_, off) => {
+                const d = dateOf(off);
+                const n = vis.filter(t => t.off === off && mf(t)).length + (off === 0 ? overdueAll.length : 0);
+                return `
+                  <button type="button" data-action="sel-day" data-off="${off}" aria-pressed="${sel === off}"
+                    class="day-cell ${sel === off ? 'day-cell-on' : ''} ${state.landedDays.includes(off) ? 'strip-landed' : ''} flex-shrink-0 ${isMobile ? 'w-[46px]' : 'w-[52px]'} py-1.5 rounded-lg text-center">
+                    <span class="block font-mono-hw text-[9.5px] font-semibold tracking-wide">${esc(off === 0 ? L('今天', 'TODAY') : L(WD_ZH[d.getDay()], WD_EN[d.getDay()].toUpperCase()))}</span>
+                    <span class="block font-serif-ed text-[19px] leading-tight">${d.getDate()}</span>
+                    <span class="block font-mono-hw text-[9.5px] ${n ? 'font-semibold' : 'opacity-50'}">${n || '·'}</span>
+                  </button>`;
+              }).join('')}
+              <button type="button" data-action="sel-day" data-off="${STRIP_DAYS}" aria-pressed="${isLater}"
+                class="day-cell ${isLater ? 'day-cell-on' : ''} ${state.landedDays.some(o => o >= STRIP_DAYS) ? 'strip-landed' : ''} flex-shrink-0 ${isMobile ? 'w-[52px]' : 'w-[58px]'} py-1.5 rounded-lg text-center sticky right-0 z-10"
+                style="${isLater ? '' : 'background: linear-gradient(var(--card-bg), var(--card-bg)), var(--room-top);'} box-shadow: -10px 0 12px -8px rgba(0,0,0,0.28);">
+                <span class="block font-mono-hw text-[9.5px] font-semibold tracking-wide">${esc(L('更晚', 'LATER'))}</span>
+                <span class="block font-serif-ed text-[19px] leading-tight">›</span>
+                <span class="block font-mono-hw text-[9.5px] ${laterTasks.length ? 'font-semibold' : 'opacity-50'}">${laterTasks.length || '·'}</span>
+              </button>
+            </div>
+            <div class="strip-ruler h-1.5 mt-2"></div>
+          </div>
+
+          <div class="relative ${isMobile ? 'pl-7 space-y-5' : 'pl-9 space-y-6'}">
+            <div class="absolute ${isMobile ? 'left-2' : 'left-3'} top-2 bottom-2 w-1.5 axis-ruler"></div>
+            <div class="absolute ${isMobile ? 'left-[10px]' : 'left-[14px]'} top-2 bottom-2 w-px" style="background: var(--axis-line);"></div>
+
+            ${overdue.length ? section({ title: L('逾期', 'Overdue'), hr: String(overdue.length), color: 'var(--alert)', dot: 'background: var(--alert);' }, overdue, 'overdue') : ''}
+            ${anyItems.length ? section({ title: L('不限时段', 'Any time'), hr: L('当天做完就行', 'any time that day'), dot: idleDot }, anyItems, 'day') : ''}
+            ${laterBody}
+            ${(isLater ? [] : PERIODS).map(p => {
+              const isNow = sel === 0 && nowPeriod === p.id;
+              return section({ title: L(p.zh, p.en), hr: p.hr, now: isNow, dot: isNow ? 'background: var(--sun-color); box-shadow: 0 0 0 5px var(--sun-glow);' : idleDot },
+                dayTasks.filter(t => t.time && periodOf(t.time) === p.id).sort(byTime), 'day');
+            }).join('')}
+          </div>
+
+          <div class="pt-4 border-t" style="border-color: var(--card-border);">
+            <div class="flex items-center gap-2 mb-2.5">
+              <span class="font-serif-ed ${isMobile ? 'text-[16px]' : 'text-[18px]'}">${esc(L('待定', 'No date yet'))}</span>
+              <span class="font-mono-hw text-[10px] font-bold px-1.5 py-0.5 rounded" style="background: rgba(209,74,30,0.15); color: var(--sun-color);">${floating.length}</span>
+              <span class="font-mono-hw text-[10px]" style="color: var(--ink-muted);">${esc(L('没说时间的事先放这里', 'things with no date land here'))}</span>
+            </div>
+            ${floating.length === 0 ? `
+              <div class="p-4 rounded-xl text-center text-xs" style="border: 1px dashed var(--card-border); color: var(--ink-muted);">${esc(L('没有待定的事', 'Nothing waiting for a date'))}</div>
+            ` : `
+              <div class="grid grid-cols-1 ${isMobile ? '' : 'sm:grid-cols-2'} gap-2.5 items-start">
+                ${floating.map(tk => {
+                  const landed = state.landedIds.includes(tk.id), m = tk.who ? getMember(tk.who) : null, editing = state.editTask === tk.id;
+                  const land = (off, label) => `<button type="button" data-action="land-day" data-id="${tk.id}" data-off="${off}" class="${isMobile ? 'px-2.5 min-h-[36px]' : 'px-2.5 py-1'} rounded glass-slot font-semibold">${esc(label)}</button>`;
+                  return `
+                    <div class="${landed ? 'pool-landed' : ''} p-3 rounded-xl space-y-2"
+                         style="background:${isNight ? 'rgba(245,166,82,0.12)' : 'rgba(255,248,232,0.90)'}; border:1.5px dashed rgba(209,122,28,0.6);">
+                      <button type="button" data-action="edit-task" data-id="${tk.id}" aria-expanded="${editing}" class="w-full text-left flex items-center gap-2">
+                        <span class="flex-1 min-w-0 text-[13.5px] font-medium">${esc(L(tk.zh, tk.en))}</span>
+                        ${tk.private ? `<span class="font-mono-hw text-[10px] flex-shrink-0" style="color: var(--ink-muted);">${esc(L('仅自己可见', 'Only me'))}</span>` : ''}
+                        ${m ? `<span class="font-mono-hw text-[10px] font-semibold px-1.5 py-0.5 rounded flex-shrink-0" style="background: rgba(128,128,128,0.16);">${esc(m.name)}</span>` : ''}
+                      </button>
+                      ${editing ? renderTaskEditor(tk, isMobile) : `
+                        <div class="flex flex-wrap gap-1.5 font-mono-hw text-[10.5px]">
+                          ${land(0, L('→ 今天', '→ Today'))}${land(1, L('→ 明天', '→ Tomorrow'))}${sel > 1 && !isLater ? land(sel, '→ ' + fmtDay(sel)) : ''}
+                          <button type="button" data-action="edit-task" data-id="${tk.id}" class="${isMobile ? 'px-2.5 min-h-[36px]' : 'px-2.5 py-1'} rounded" style="color: var(--ink-sub);">${esc(L('选日期…', 'Pick a date…'))}</button>
+                        </div>`}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // DESKTOP FULL-VIEW RENDER
+    // =========================================================================
+    function renderDesktopView() {
+      const isTop = state.dock === 'top';
+      const receiptMarkup = renderSlip(isTop, false);
+
+      const consoleBody = `
+        <div class="w-full hw-body ${isTop ? 'top-dock-compact-pad' : ''} rounded-2xl p-4 z-10 pointer-events-auto">
+          <span class="hw-screw top-2 left-2"></span><span class="hw-screw top-2 right-2"></span>
+          <span class="hw-screw bottom-2 left-2"></span><span class="hw-screw bottom-2 right-2"></span>
+          ${!isTop ? '<div class="hw-slot mb-2.5"></div>' : ''}
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <div class="md:col-span-8 hw-oled ${state.waiting ? 'oled-waiting' : ''} rounded-xl px-3.5 py-2.5">
+              ${oledWaitLayer()}
+              <div class="${isTop ? 'top-dock-hide-scroll' : ''} flex items-center justify-between gap-3 font-mono-hw text-[9.5px] mb-1" style="color: var(--oled-accent);">
+                <span>${oledStatus(isTop, false)}</span>
+                <span class="flex items-center gap-2.5">${oledRight()}</span>
+              </div>
+              <form id="chrono-form">
+                <input id="chrono-input" type="text" ${state.waiting ? 'readonly' : ''} value="${esc(state.captureText)}"
+                  placeholder="${esc(L('说一句或输入一句安排，回车出票…', 'Say or type one sentence, press Enter to print…'))}"
+                  class="w-full bg-transparent text-[14.5px] text-[#F4F7F5] placeholder:text-[#6B7870] focus:outline-none" />
+              </form>
+            </div>
+            <div class="md:col-span-4 flex items-center md:justify-end gap-2">
+              <button type="button" data-action="hw-rec" class="hw-btn-accent flex-1 md:flex-none px-3.5 py-2 rounded-lg text-white font-mono-hw text-[11px] font-bold whitespace-nowrap">
+                ${state.isRecording ? esc(L('● 录制中', '● REC')) : esc(L('● 语音', '● VOICE'))}
+              </button>
+              <button type="button" data-action="${state.waiting ? 'cancel-wait' : 'hw-print'}" class="hw-btn-key px-3 py-2 rounded-lg font-mono-hw text-[11px] font-semibold whitespace-nowrap">${esc(state.waiting ? L('取消', 'CANCEL') : L('出票', 'PRINT'))}</button>
+              <button type="button" data-action="hw-sample" class="hw-btn-key px-2.5 py-2 rounded-lg font-mono-hw text-[10.5px] whitespace-nowrap">${esc(L('示例', 'SAMPLE'))} ${state.sampleIdx % 5 + 1}/5</button>
+            </div>
+          </div>
+          ${isTop ? '<div class="mt-3 top-dock-slot-compact hw-slot"></div>' : ''}
+        </div>
+      `;
+
+      const machine = isTop
+        ? `<div class="sticky top-[46px] z-40 max-w-[960px] w-full mx-auto px-4 pt-3 pointer-events-none"><div class="relative flex flex-col items-center">${consoleBody}${receiptMarkup}</div></div>`
+        : `<div class="fixed safe-bottom-dock left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[928px] z-40 flex flex-col items-center pointer-events-none">${receiptMarkup}${consoleBody}</div>`;
+
+      const axis = `<main class="flex-1 max-w-[820px] w-full mx-auto px-4 sm:px-6 ${isTop ? 'pt-7 pb-20' : 'pt-7 pb-56'} relative z-10">${renderSunAxisContent(false)}</main>`;
+
+      return isTop ? (machine + axis) : (axis + machine);
+    }
+
+    // =========================================================================
+    // MOBILE 390px PWA STANDALONE VIEW
+    // =========================================================================
+    function renderMobilePwaView() {
+      const isTop = state.dock === 'top';
+      const isNight = state.tod === 'night';
+
+      // 软键盘弹起时：焦点在录入台 → 小票收成一条边，不挡输入；焦点在小票里（改标题）→ 小票留着但压低高度
+      const stubbed = state.slip && state.simKeyboard && state.kbFocus !== 'slip';
+      const mobileReceipt = !state.slip ? '' : (stubbed ? `
+        <div class="${isTop ? 'absolute top-[calc(100%-4px)] left-1/2 -translate-x-1/2 w-[94%] z-30 receipt-mask-down' : 'w-[94%] -mb-1.5 receipt-mask-up'}">
+          <button type="button" data-action="expand-slip" class="receipt-paper ${isTop ? 'receipt-serrated-bottom' : 'receipt-serrated-top'} w-full px-3.5 py-2.5 flex items-center justify-between font-mono-hw text-[10px] text-[#6E6A60]">
+            <span>${slipNo()} · ${esc(L('输入时收起', 'tucked while typing'))}</span>
+            <span class="font-bold text-[#181714]">${esc(L('点此展开', 'Tap to open'))} ${isTop ? '▾' : '▴'}</span>
+          </button>
+        </div>
+      ` : renderSlip(isTop, true, state.simKeyboard ? 180 : 325));
+
+      const mobileMachineBody = `
+        <div class="w-full hw-body rounded-2xl p-3 z-20 pointer-events-auto">
+          ${!isTop ? '<div class="hw-slot mb-2"></div>' : ''}
+
+          <div class="hw-oled ${state.waiting ? 'oled-waiting' : ''} rounded-xl px-3 py-2 mb-2">
+            ${oledWaitLayer()}
+            <div class="flex items-center justify-between gap-2 font-mono-hw text-[9px] mb-1" style="color: var(--oled-accent);">
+              <span>${oledStatus(isTop, true)}</span>
+              <span class="flex items-center gap-2">${oledRight()}</span>
+            </div>
+            <form id="chrono-form">
+              <!-- >= 16px prevents iOS Safari auto-zoom! -->
+              <input id="chrono-input" type="text" ${state.waiting ? 'readonly' : ''} value="${esc(state.captureText)}"
+                placeholder="${esc(L('说一句安排，或输入后出票…', 'Speak or type a task…'))}"
+                class="w-full bg-transparent text-[16px] leading-snug text-[#F4F7F5] placeholder:text-[#6B7870] focus:outline-none" />
+            </form>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="hw-rec" class="hw-btn-accent flex-1 py-2.5 rounded-xl text-white font-mono-hw text-[11.5px] font-bold">
+              ${state.isRecording ? esc(L('● 录制中…', '● REC…')) : esc(L('● 语音', '● VOICE'))}
+            </button>
+            <button type="button" data-action="${state.waiting ? 'cancel-wait' : 'hw-print'}" class="hw-btn-key px-3.5 py-2.5 rounded-xl font-mono-hw text-[11.5px] font-semibold whitespace-nowrap">
+              ${esc(state.waiting ? L('取消', 'CANCEL') : L('出票', 'PRINT'))}
+            </button>
+            <button type="button" data-action="hw-sample" class="hw-btn-key px-2.5 py-2.5 rounded-xl font-mono-hw text-[10.5px] whitespace-nowrap">${esc(L('示例', 'TRY'))} ${state.sampleIdx % 5 + 1}/5</button>
+          </div>
+
+          ${isTop ? '<div class="mt-2.5 hw-slot"></div>' : ''}
+        </div>
+      `;
+
+      const simulatedKeyboard = state.simKeyboard ? `
+        <div class="w-full px-2 pt-2 pb-5 flex-shrink-0 z-30 border-t select-none"
+             style="background:${isNight ? '#1E2028' : '#D5D8DF'}; border-color:${isNight ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'};">
+          <div class="flex items-center justify-between px-2 pb-1.5 text-[10.5px] font-mono-hw" style="color:${isNight ? '#9CA3B5' : '#4B5563'};">
+            <span>iOS / Android Soft Keyboard (visualViewport)</span>
+            <button type="button" data-action="toggle-kb" class="font-bold underline">${esc(L('完成', 'Done'))}</button>
+          </div>
+          <div class="space-y-1.5">
+            ${[
+              ['Q','W','E','R','T','Y','U','I','O','P'],
+              ['A','S','D','F','G','H','J','K','L'],
+              ['Z','X','C','V','B','N','M','⌫']
+            ].map(row => `
+              <div class="flex justify-center gap-1">
+                ${row.map(k => `<span class="flex-1 max-w-[33px] h-9 rounded-md flex items-center justify-center text-[13px] font-medium shadow-sm"
+                  style="background:${isNight ? '#353844' : '#FFFFFF'}; color:${isNight ? '#F2EFE9' : '#111827'};">${k}</span>`).join('')}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      return `
+        <div class="flex-1 flex flex-col items-center justify-center py-5 px-4 gap-3">
+          <!-- Clean 390px Standalone PWA Viewport -->
+          <div class="pwa-shell">
+            <!-- Dynamic Theme-Color Status Bar (Matches Circadian Sky!) -->
+            <div class="h-[42px] px-6 flex items-center justify-between flex-shrink-0 z-30 select-none"
+                 style="background: var(--room-top); color: var(--ink-main);">
+              <span class="font-mono-hw text-[12px] font-semibold">09:21</span>
+              <!-- Subtle Dynamic Island Pill -->
+              <span class="w-[88px] h-[22px] rounded-full bg-black/90"></span>
+              <div class="flex items-center gap-1.5 font-mono-hw text-[10.5px] font-semibold">
+                <span>5G</span>
+                <span>92%</span>
+              </div>
+            </div>
+
+            ${isTop ? `
+              <!-- Top Pinned Mobile Dock -->
+              <div class="px-3 pt-1.5 pb-1 relative z-30 flex-shrink-0">
+                ${mobileMachineBody}
+                ${mobileReceipt}
+              </div>
+            ` : ''}
+
+            <!-- Independent Scrollable Sun-Axis inside PWA -->
+            <div data-keep="axis" class="flex-1 overflow-y-auto px-4 pt-3 ${isTop ? 'pb-10' : 'pb-48'} no-scrollbar relative z-10">
+              ${renderSunAxisContent(true)}
+            </div>
+
+            ${!isTop ? `
+              <!-- Bottom Pinned Mobile Dock (Lifts smoothly above soft keyboard!) -->
+              <div class="${state.simKeyboard ? 'relative px-2.5 pb-2 pt-1' : 'absolute bottom-5 left-0 right-0 px-3'} z-30 flex flex-col items-center pointer-events-none">
+                ${mobileReceipt}
+                ${mobileMachineBody}
+              </div>
+            ` : ''}
+
+            ${simulatedKeyboard}
+
+            <!-- iOS Safe-Area Home Indicator -->
+            ${!state.simKeyboard ? `
+              <div class="h-[22px] flex items-center justify-center flex-shrink-0 pointer-events-none z-20">
+                <span class="w-[120px] h-[4px] rounded-full" style="background:${isNight ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.22)'};"></span>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="text-[11.5px] font-mono-hw text-center" style="color:${isNight ? '#8B90A8' : '#5C5852'};">
+            ${esc(L('390px 独立 PWA 视口 · 动态状态栏染色 · 16px 防缩放输入 · 36px 触控热区 · 小票限高可内滚', '390px Standalone PWA · Dynamic theme-color · 16px input · 36px touch chips'))}
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      document.documentElement.setAttribute('data-tod', state.tod);
+      document.documentElement.setAttribute('data-finish', state.finish);
+      document.documentElement.setAttribute('data-dock', state.dock);
+      document.documentElement.setAttribute('data-vp', state.vp);
+      document.documentElement.setAttribute('lang', state.lang === 'zh' ? 'zh-CN' : 'en');
+      const meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', THEME_COLORS[state.tod] || '#EED4BF');
+
+      // 整页重绘会丢滚动位置：重绘前记下、重绘后还原（日期条、手机里的日光轴、小票内部）
+      const keep = {};
+      document.querySelectorAll('[data-keep]').forEach(el => { keep[el.getAttribute('data-keep')] = [el.scrollLeft, el.scrollTop]; });
+
+      const body = state.vp === 'desktop' ? renderDesktopView() : renderMobilePwaView();
+      document.getElementById('app').innerHTML = renderTopBar() + body;
+
+      document.querySelectorAll('[data-keep]').forEach(el => {
+        const k = keep[el.getAttribute('data-keep')];
+        if (k) { el.scrollLeft = k[0]; el.scrollTop = k[1]; }
+      });
+      if (state.waiting) drawMatrix();
+      if (state.focusInput) {
+        state.focusInput = false;
+        const inp = document.getElementById('chrono-input');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      }
+    }
+
+    // 语音：转写出的文字留在输入框里，可以先改，再按“出票”——不再自动出票
+    function simulateVoice() {
+      if (state.isRecording) return;
+      clearFlowTimers();
+      
+      state.simKeyboard = false;
+      state.voiceDone = false;
+      state.isRecording = true; state.captureText = ''; state.isPrinting = false; render();
+      const sample = state.lang === 'zh'
+        ? '周六早上九点买猫粮，让米娅今天晚上取快递'
+        : 'Buy cat food Saturday at 9am, ask Mea to pick up the parcel this evening';
+      let i = 0;
+      const step = () => {
+        if (!state.isRecording) return;
+        i += Math.max(2, Math.floor(sample.length / 16));
+        state.captureText = sample.slice(0, i);
+        const inp = document.getElementById('chrono-input');
+        if (inp) inp.value = state.captureText;
+        if (i < sample.length) setTimeout(step, 50);
+        else {
+          state.isRecording = false; state.voiceDone = true; state.focusInput = true; render();
+          showToast(L('转写可能有错（比如人名），改好再出票', 'Transcripts can be wrong (names especially) — fix, then print'));
+        }
+      };
+      setTimeout(step, 140);
+    }
+
+    window.addEventListener('scroll', () => {
+      document.body.classList.toggle('is-scrolled', window.scrollY > 36);
+    }, { passive: true });
+
+    function objOf(el) {
+      const id = el.getAttribute('data-id');
+      return el.getAttribute('data-target') === 'task' ? state.tasks.find(x => x.id === id) : state.drafts.find(x => x.id === id);
+    }
+    // 每个会重绘的点击都先关掉出票动画标记，避免改字段时动画重放
+    function redraw() { state.isPrinting = false; render(); }
+
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-action]');
+      if (!el) return;
+      const act = el.getAttribute('data-action');
+
+      if (act === 'set-vp') {
+        
+        state.vp = el.getAttribute('data-vp');
+        state.dock = state.vp === 'mobile' ? 'bottom' : 'top';
+        state.simKeyboard = false;
+        state.picker = null;
+        redraw();
+        return;
+      }
+      if (act === 'set-tod') {
+        
+        const v = el.getAttribute('data-tod');
+        if (v === 'auto') { state.todAuto = true; state.tod = todForNow(); }
+        else { state.todAuto = false; state.tod = v; }
+        redraw(); return;
+      }
+      if (act === 'toggle-kb') { state.simKeyboard = !state.simKeyboard; state.kbFocus = 'console'; redraw(); return; }
+      if (act === 'expand-slip') { state.kbFocus = 'slip'; redraw(); return; }
+      if (act === 'cycle-model') {
+        
+        const order = ['ok', 'slow', 'fail', 'empty', 'quota'];
+        state.simModel = order[(order.indexOf(state.simModel) + 1) % order.length];
+        redraw(); return;
+      }
+      if (act === 'toggle-guest') { state.guest = !state.guest; state.quotaUsed = 3; redraw(); return; }
+      if (act === 'cycle-me') {
+        
+        const acc = MEMBERS.filter(m => m.account).map(m => m.id);
+        state.me = acc[(acc.indexOf(state.me) + 1) % acc.length];
+        state.editTask = null; state.picker = null; state.confirmDelete = null;
+        // 换了登录的人：草稿里的“仅自己”跟着换成新的自己
+        state.drafts.forEach(d => { if (d.private) d.who = state.me; });
+        redraw();
+        showToast(L(`现在以 ${getMember(state.me).name} 的身份查看：别人的私有任务不显示`, `Viewing as ${getMember(state.me).name}: others' private tasks are hidden`));
+        return;
+      }
+      if (act === 'toggle-lang') {
+        state.lang = state.lang === 'zh' ? 'en' : 'zh';
+        clearFlowTimers();
+        state.rawUtterance = INITIAL_UTTERANCE[state.lang];
+        state.drafts = getInitialDrafts(state.lang);
+        state.slip = 'review'; state.picker = null; state.captureText = ''; state.voiceDone = false;
+        redraw(); return;
+      }
+      if (act === 'reset-all') {
+        clearFlowTimers();
+        state.tasks = getInitialTasks(); state.drafts = getInitialDrafts(state.lang); state.slip = 'review'; state.captureText = ''; state.memberFilter = 'all';
+        state.rawUtterance = INITIAL_UTTERANCE[state.lang];
+        state.simKeyboard = false; state.simModel = 'ok'; state.guest = false; state.quotaUsed = 3; state.me = 'kai'; state.selDay = 0; state.todAuto = true; state.tod = todForNow();
+        state.picker = null; state.editTask = null; state.confirmDelete = null; state.voiceDone = false; state.isRecording = false; state.sampleIdx = 0;
+        state.printKey += 1; redraw(); showToast(L('已重置演示数据', 'Reset complete')); return;
+      }
+
+      // ---- console
+      if (act === 'hw-rec') { simulateVoice(); return; }
+      if (act === 'hw-sample') {
+        const samples = getSamples();
+        const s = samples[state.sampleIdx % samples.length];
+        state.sampleIdx += 1;
+        state.captureText = L(s.zh, s.en);
+        triggerPrint(state.captureText); return;
+      }
+      if (act === 'hw-print') { triggerPrint(state.captureText); return; }
+      if (act === 'retry-print') { triggerPrint(state.rawUtterance); return; }
+      if (act === 'cancel-wait') { clearFlowTimers(); state.slip = null; state.captureText = state.captureText || state.rawUtterance; state.focusInput = true; redraw(); return; }
+      if (act === 'edit-utterance') {
+        clearFlowTimers();
+        state.slip = null; state.captureText = state.captureText || state.rawUtterance; state.focusInput = true; redraw(); return;
+      }
+      if (act === 'void-slip') { closeSlip(() => { state.captureText = ''; state.voiceDone = false; }); return; }
+      if (act === 'commit-drafts') { commitDrafts(); return; }
+      if (act === 'pick-complete') { state.completePick = el.getAttribute('data-id'); redraw(); return; }
+      if (act === 'confirm-complete') {
+        if (!state.completePick) { showToast(L('先选一条', 'Pick one first')); return; }
+        const id = state.completePick;
+        closeSlip(() => { const tk = state.tasks.find(x => x.id === id); if (tk) completeTask(tk); state.captureText = ''; state.completePick = null; state.completeCands = []; });
+        return;
+      }
+
+      // ---- editable fields (drafts & committed tasks)
+      if (act === 'pick') {
+        
+        const p = { kind: el.getAttribute('data-kind'), target: el.getAttribute('data-target'), id: el.getAttribute('data-id') };
+        const same = state.picker && state.picker.kind === p.kind && state.picker.target === p.target && state.picker.id === p.id;
+        state.picker = same ? null : p;
+        redraw(); return;
+      }
+      if (act === 'set-off') {
+        const o = objOf(el), v = el.getAttribute('data-off');
+        if (o) { setDate(o, v === 'null' ? null : +v); noteMoved(o); }
+        redraw(); return;
+      }
+      if (act === 'set-time') { const o = objOf(el); if (o) o.time = el.getAttribute('data-time') || null; redraw(); return; }
+      if (act === 'set-repeat') {
+        
+        const o = objOf(el), k = el.getAttribute('data-kind');
+        if (o) { o.repeat = k === 'none' ? null : (k === 'daily' ? { kind: 'daily' } : { kind: 'monthly', day: +el.getAttribute('data-day') }); alignDate(o); }
+        redraw(); return;
+      }
+      if (act === 'toggle-wd') {
+        
+        const o = objOf(el), wd = +el.getAttribute('data-wd');
+        if (o) {
+          const days = o.repeat && o.repeat.kind === 'weekly' ? o.repeat.days.slice() : [];
+          const i = days.indexOf(wd);
+          if (i >= 0) days.splice(i, 1); else days.push(wd);
+          days.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+          o.repeat = days.length ? { kind: 'weekly', days } : null;
+          alignDate(o);
+        }
+        redraw(); return;
+      }
+      if (act === 'toggle-private') {
+        
+        const o = objOf(el);
+        if (o) {
+          const isTask = el.getAttribute('data-target') === 'task';
+          // 已经入库并指派给别人的任务，不能被改成“仅自己”（否则等于从对方那里悄悄拿走）
+          if (isTask && !o.private && o.who && o.who !== state.me) {
+            showToast(L(`这条已经指派给 ${getMember(o.who).name}；先把负责人改成自己，再设为“仅自己”`, `Assigned to ${getMember(o.who).name} — make it yours first, then set it to Only me`));
+            return;
+          }
+          o.private = !o.private;
+          // 私有任务只有自己看得见，所以负责人只能是自己
+          if (o.private) { o.who = state.me; o.whoRaw = null; if (isTask) o.owner = state.me; }
+        }
+        redraw(); return;
+      }
+      if (act === 'cycle-who') {
+        const o = objOf(el);
+        if (!o) return;
+        if (o.private) { showToast(L('“仅自己”的任务只能由自己负责；要指派给别人，先改回“家庭可见”', '"Only me" tasks are always yours — switch to Family to assign someone')); return; }
+        
+        const order = [null].concat(MEMBERS.map(m => m.id));
+        o.who = order[(order.indexOf(o.who) + 1) % order.length];
+        o.whoRaw = null;
+        redraw(); return;
+      }
+      if (act === 'remove-draft') {
+        
+        state.drafts = state.drafts.filter(x => x.id !== el.getAttribute('data-id'));
+        if (state.picker && state.picker.target === 'draft') state.picker = null;
+        if (!state.drafts.length) { closeSlip(() => { state.captureText = ''; }); return; }
+        redraw(); return;
+      }
+
+      // ---- axis
+      if (act === 'sel-day') { state.selDay = +el.getAttribute('data-off'); state.editTask = null; state.confirmDelete = null; if (state.picker && state.picker.target === 'task') state.picker = null; redraw(); return; }
+      if (act === 'toggle-task') { const tk = state.tasks.find(x => x.id === el.getAttribute('data-id')); if (tk) { completeTask(tk); redraw(); } return; }
+      if (act === 'edit-task') {
+        
+        const id = el.getAttribute('data-id');
+        state.editTask = state.editTask === id ? null : id;
+        state.confirmDelete = null;
+        if (state.picker && state.picker.target === 'task') state.picker = null;
+        redraw(); return;
+      }
+      if (act === 'delete-task') {
+        const id = el.getAttribute('data-id');
+        if (state.confirmDelete !== id) { state.confirmDelete = id; redraw(); return; }
+        
+        state.tasks = state.tasks.filter(x => x.id !== id);
+        state.editTask = null; state.confirmDelete = null; state.picker = null;
+        redraw(); showToast(L('已删除', 'Deleted')); return;
+      }
+      if (act === 'filter-m') { state.memberFilter = el.getAttribute('data-m'); redraw(); return; }
+      if (act === 'land-day') {
+        
+        const tk = state.tasks.find(x => x.id === el.getAttribute('data-id'));
+        if (tk) {
+          tk.off = +el.getAttribute('data-off');
+          state.landedIds = [tk.id]; state.landedDays = [tk.off];
+          redraw();
+          if (tk.off !== state.selDay) showToast(L(`已放到 ${fmtDay(tk.off)}`, `Moved to ${fmtDay(tk.off)}`));
+          setTimeout(() => { state.landedIds = []; state.landedDays = []; }, 1350);
+        }
+        return;
+      }
+    });
+
+    // 文字输入只写 state，不重绘（否则每按一个键都会丢焦点）
+    document.addEventListener('input', (e) => {
+      const t = e.target, kind = t.getAttribute && t.getAttribute('data-edit');
+      if (t.id === 'chrono-input') {
+        state.captureText = t.value;
+        const c = document.getElementById('len-counter');
+        if (c) { c.textContent = t.value.length + '/' + MAXLEN; c.className = t.value.length > MAXLEN ? 'text-red-400 font-bold' : 'opacity-70'; }
+        return;
+      }
+      if (kind === 'draft-title') { const d = state.drafts.find(x => x.id === t.getAttribute('data-id')); if (d) d.title = t.value; return; }
+      if (kind === 'task-title') {
+        const tk = state.tasks.find(x => x.id === t.getAttribute('data-id'));
+        if (tk) { if (tk.custom) { tk.zh = t.value; tk.en = t.value; } else tk[state.lang] = t.value; }
+        return;
+      }
+    });
+    // 日期、时间用系统自带的选择器，选完才重绘
+    document.addEventListener('change', (e) => {
+      const t = e.target, kind = t.getAttribute && t.getAttribute('data-edit');
+      if (kind !== 'date' && kind !== 'time') return;
+      const o = objOf(t);
+      if (!o) return;
+      if (kind === 'date') { setDate(o, t.value ? offOfIso(t.value) : null); noteMoved(o); }
+      else o.time = t.value || null;
+      redraw();
+    });
+    document.addEventListener('submit', (e) => {
+      if (e.target.id === 'chrono-form') { e.preventDefault(); if (state.captureText.trim()) triggerPrint(state.captureText.trim()); }
+    });
+
+    setInterval(() => {
+      if (!state.todAuto) return;
+      const t = todForNow();
+      if (t !== state.tod) { state.tod = t; redraw(); }
+    }, 30000);
+
+    render();
+  </script>
+</body>
+</html>
